@@ -10,15 +10,13 @@ import {
   AlertCircle,
   X,
   Loader2,
-  Download,
   Smartphone,
   QrCode,
   CreditCard,
   Copy,
   Check,
-  Shield,
   ExternalLink,
-  Clock
+  Clock,
 } from "lucide-react";
 import { PaymentService } from "@/services/payment.service";
 
@@ -27,53 +25,67 @@ interface PaymentModalProps {
   onClose: () => void;
   categoryTitle: string;
   amount: number;
+  defaultTab?: "qr" | "apps" | "gateway";
 }
 
-export default function PaymentModal({ isOpen, onClose, categoryTitle, amount }: PaymentModalProps) {
+export default function PaymentModal({
+  isOpen,
+  onClose,
+  categoryTitle,
+  amount,
+  defaultTab = "qr",
+}: PaymentModalProps) {
   const [utrNumber, setUtrNumber] = useState("");
   const [donorName, setDonorName] = useState("");
+  const [donorEmail, setDonorEmail] = useState("");
   const [donorPhone, setDonorPhone] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [successData, setSuccessData] = useState<any>(null);
   const [copied, setCopied] = useState(false);
-  const [activeTab, setActiveTab] = useState<"qr" | "apps" | "gateway">("qr");
+  const [activeTab, setActiveTab] = useState<"qr" | "apps" | "gateway">(
+    defaultTab
+  );
 
-  // Official Community UPI Details (Configurable via NEXT_PUBLIC_UPI_ID in .env)
-  const officialUpiVpa = process.env.NEXT_PUBLIC_UPI_ID || "aanjanajatmahasabha@sbi";
+  const officialUpiVpa =
+    process.env.NEXT_PUBLIC_UPI_ID || "aanjanajatmahasabha@sbi";
   const payeeName = "Anjana Jat Mahasabha";
 
-  // Generate dynamic server order reference for this session
   const [orderId, setOrderId] = useState("");
 
   useEffect(() => {
     if (isOpen) {
-      // Create a unique secure order reference ID when modal opens
-      const newRef = `ORD_${Date.now()}_${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+      const newRef = `ORD_${Date.now()}_${Math.random()
+        .toString(36)
+        .substring(2, 6)
+        .toUpperCase()}`;
       setOrderId(newRef);
+      setActiveTab(defaultTab);
       setSuccessData(null);
       setError("");
       setUtrNumber("");
       setLoading(false);
     }
-  }, [isOpen]);
+  }, [isOpen, defaultTab]);
 
   if (!isOpen) return null;
 
-  // Encrypted UPI Deep-Link payload for PhonePe / GPay / Paytm / QR Code
-  const upiNote = encodeURIComponent(`Contribution for ${categoryTitle} (${orderId})`);
+  const upiNote = encodeURIComponent(
+    `Contribution for ${categoryTitle} (${orderId})`
+  );
   const encodedPayeeName = encodeURIComponent(payeeName);
   const baseUpiParams = `pa=${officialUpiVpa}&pn=${encodedPayeeName}&am=${amount}&tr=${orderId}&cu=INR&tn=${upiNote}`;
   const upiUri = `upi://pay?${baseUpiParams}`;
 
-  // Direct app redirect handler using Android Intent URIs & iOS Universal Links
   const handleOpenApp = (app: "phonepe" | "gpay" | "paytm" | "bhim") => {
     const isAndroid = /android/i.test(navigator.userAgent);
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
-    // App-specific deep link configs
-    const appConfig: Record<string, { scheme: string; androidPackage: string; iosUniversal: string }> = {
+    const appConfig: Record<
+      string,
+      { scheme: string; androidPackage: string; iosUniversal: string }
+    > = {
       phonepe: {
         scheme: `phonepe://pay?${baseUpiParams}`,
         androidPackage: "com.phonepe.app",
@@ -99,46 +111,50 @@ export default function PaymentModal({ isOpen, onClose, categoryTitle, amount }:
     const config = appConfig[app];
 
     if (isAndroid) {
-      // Android Intent URI — opens specific app directly; falls back to Play Store if not installed
       const intentUri =
         `intent://pay?${baseUpiParams}#Intent;` +
         `scheme=upi;` +
         `package=${config.androidPackage};` +
-        `S.browser_fallback_url=${encodeURIComponent(`https://play.google.com/store/apps/details?id=${config.androidPackage}`)};` +
+        `S.browser_fallback_url=${encodeURIComponent(
+          `https://play.google.com/store/apps/details?id=${config.androidPackage}`
+        )};` +
         `end`;
       window.location.href = intentUri;
     } else if (isIOS) {
-      // iOS: Try custom scheme first, then universal link fallback
       const hiddenIframe = document.createElement("iframe");
       hiddenIframe.style.display = "none";
       hiddenIframe.src = config.scheme;
       document.body.appendChild(hiddenIframe);
 
-      // If app didn't open within 600ms, try universal link
       setTimeout(() => {
         document.body.removeChild(hiddenIframe);
         window.location.href = config.iosUniversal;
       }, 600);
     } else {
-      // Desktop or other — use generic UPI intent (will show app chooser on supported browsers)
       window.location.href = `upi://pay?${baseUpiParams}`;
     }
   };
 
-  // Copy UPI ID to clipboard
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // Verify UTR Reference Number (Fast 1-click verification)
   const handleVerifyUtr = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
     if (!utrNumber || utrNumber.length !== 12) {
-      setError("Please enter the 12-digit UTR / Ref number from your PhonePe/GPay payment receipt.");
+      setError(
+        "Please enter the 12-digit UTR / Ref number from your PhonePe/GPay payment receipt."
+      );
+      return;
+    }
+
+    const cleanPhone = donorPhone.trim();
+    if (cleanPhone && cleanPhone.replace(/\D/g, "").length < 10) {
+      setError("Please enter a valid 10-digit mobile number.");
       return;
     }
 
@@ -146,12 +162,12 @@ export default function PaymentModal({ isOpen, onClose, categoryTitle, amount }:
 
     try {
       const data = await PaymentService.submitUpi({
-        utrNumber: utrNumber,
-        orderId: orderId,
-        donorName: donorName || "Anonymous Donor",
-        email: "donor@aanjanajat.org",
-        phone: donorPhone || "9999999999",
-        amount: amount,
+        utrNumber,
+        orderId,
+        donorName: donorName.trim() || "Anonymous Donor",
+        email: donorEmail.trim() || "donor@aanjanajat.org",
+        phone: cleanPhone || "9999999999",
+        amount,
         category: categoryTitle,
       });
 
@@ -161,41 +177,64 @@ export default function PaymentModal({ isOpen, onClose, categoryTitle, amount }:
 
       setSuccessData({
         paymentId: `UPI_UTR_${data.utrNumber}`,
-        orderId: orderId,
-        amount: amount,
+        orderId,
+        amount,
         category: categoryTitle,
         utrNumber: data.utrNumber,
-        donorName: donorName || "Valued Community Member",
+        donorName: donorName.trim() || "Valued Community Member",
         isPending: true,
       });
     } catch (err: any) {
-      setError(err.message || "Verification failed. Please check your 12-digit UTR.");
+      setError(
+        err.message || "Verification failed. Please check your 12-digit UTR."
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  // Razorpay Gateway fallback (for Credit/Debit Cards & Netbanking)
   const handleGatewayPay = async () => {
-    setLoading(true);
     setError("");
+
+    if (!donorName.trim() || donorName.trim().length < 2) {
+      setError("Please enter your full name for the official donation receipt.");
+      return;
+    }
+    if (donorPhone.trim().replace(/\D/g, "").length < 10) {
+      setError("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
+    setLoading(true);
 
     try {
       const orderData = await PaymentService.createOrder({
-        amount: amount,
+        amount,
         category: categoryTitle,
-        donorName: donorName || "Community Donor",
-        email: "donor@aanjanajat.org",
-        phone: donorPhone || "9876543210",
+        donorName: donorName.trim(),
+        email: donorEmail.trim() || "donor@aanjanajat.org",
+        phone: donorPhone.trim(),
       });
 
+      // Demo Mode flow — verifies against backend so DonationOrder is marked SUCCESS in DB
       if (orderData.isDemo) {
+        const demoPaymentId = `pay_demo_${Date.now()}`;
+        const verified = await PaymentService.verifyPayment({
+          razorpay_order_id: orderData.orderId,
+          razorpay_payment_id: demoPaymentId,
+          razorpay_signature: "demo_signature",
+          donorName: donorName.trim(),
+          email: donorEmail.trim() || undefined,
+          amount,
+        });
+
         setSuccessData({
-          paymentId: `pay_demo_${Date.now()}`,
-          orderId: orderId,
-          amount: amount,
+          paymentId: verified.paymentId || demoPaymentId,
+          orderId: orderData.orderId,
+          amount,
           category: categoryTitle,
-          donorName: donorName || "Valued Community Member",
+          donorName: donorName.trim(),
+          isDemo: true,
         });
         setLoading(false);
         return;
@@ -219,17 +258,48 @@ export default function PaymentModal({ isOpen, onClose, categoryTitle, amount }:
         name: payeeName,
         description: `Donation for ${categoryTitle}`,
         order_id: orderData.orderId,
-        handler: async function (response: any) {
-          setSuccessData({
-            paymentId: response.razorpay_payment_id,
-            orderId: response.razorpay_order_id,
-            amount: amount,
-            category: categoryTitle,
-            donorName: donorName || "Valued Community Member",
-          });
-          setLoading(false);
+        prefill: {
+          name: donorName.trim(),
+          email: donorEmail.trim() || undefined,
+          contact: donorPhone.trim(),
         },
-        theme: { color: "#D97706" },
+        handler: async function (response: any) {
+          try {
+            const verified = await PaymentService.verifyPayment({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              donorName: donorName.trim(),
+              email: donorEmail.trim() || undefined,
+              amount,
+            });
+
+            if (!verified.verified) {
+              throw new Error("Payment signature verification failed.");
+            }
+
+            setSuccessData({
+              paymentId: response.razorpay_payment_id,
+              orderId: response.razorpay_order_id,
+              amount,
+              category: categoryTitle,
+              donorName: donorName.trim(),
+            });
+          } catch (verifyErr: any) {
+            setError(
+              verifyErr?.message ||
+                "Payment received, awaiting server verification."
+            );
+          } finally {
+            setLoading(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setLoading(false);
+          },
+        },
+        theme: { color: "#B52A12" },
       };
 
       const rzp = new (window as any).Razorpay(options);
@@ -242,7 +312,12 @@ export default function PaymentModal({ isOpen, onClose, categoryTitle, amount }:
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#29211D]/80">
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#29211D]/80"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Official Contribution Payment Portal"
+      >
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -252,21 +327,24 @@ export default function PaymentModal({ isOpen, onClose, categoryTitle, amount }:
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-[#D9A52B]/30 bg-[#FAF2E0] shrink-0">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#FAF2E0] border border-[#D9A52B]/50 flex items-center justify-center text-[#B52A12] font-bold">
+              <div className="w-9 h-9 rounded-xl bg-white border border-[#D9A52B]/50 flex items-center justify-center text-[#B52A12] font-bold">
                 <QrCode size={20} />
               </div>
               <div>
                 <h3 className="font-bold text-[#29211D] text-sm flex items-center gap-1.5">
-                  UPI Scan & Pay
+                  Official Contribution Checkout
                 </h3>
-                <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                  <Lock size={10} className="text-emerald-500" /> PhonePe, GPay, Paytm & BHIM
+                <p className="text-[11px] text-[#5C4E46] flex items-center gap-1">
+                  <Lock size={10} className="text-emerald-600" /> UPI QR, Apps &
+                  Gateway
                 </p>
               </div>
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+              aria-label="Close payment modal"
+              className="p-2 rounded-lg text-[#5C4E46] hover:text-[#29211D] hover:bg-white/60 cursor-pointer"
             >
               <X size={18} />
             </button>
@@ -274,117 +352,154 @@ export default function PaymentModal({ isOpen, onClose, categoryTitle, amount }:
 
           {/* Body */}
           <div className="p-5 overflow-y-auto space-y-4">
-            {/* SUCCESS SCREEN */}
             {successData ? (
               <div className="py-4 text-center space-y-4">
-                {/* Icon changes based on pending vs confirmed */}
-                <div className={`w-14 h-14 rounded-full mx-auto flex items-center justify-center ${
-                  successData.isPending
-                    ? "bg-amber-500/10 text-amber-500"
-                    : "bg-emerald-500/10 text-emerald-500"
-                }`}>
-                  {successData.isPending ? <Clock size={34} /> : <CheckCircle2 size={34} />}
+                <div
+                  className={`w-14 h-14 rounded-full mx-auto flex items-center justify-center ${
+                    successData.isPending
+                      ? "bg-amber-500/10 text-amber-600"
+                      : "bg-emerald-500/10 text-emerald-600"
+                  }`}
+                >
+                  {successData.isPending ? (
+                    <Clock size={34} />
+                  ) : (
+                    <CheckCircle2 size={34} />
+                  )}
                 </div>
 
                 <div>
-                  <h4 className="text-lg font-bold text-foreground">
-                    {successData.isPending ? "UTR Submitted — Pending Verification" : "Payment Confirmed!"}
+                  <h4 className="text-lg font-bold text-[#29211D]">
+                    {successData.isPending
+                      ? "UTR Submitted — Pending Verification"
+                      : successData.isDemo
+                      ? "Contribution Recorded (Demo Mode)"
+                      : "Payment Confirmed!"}
                   </h4>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Thank you <span className="font-semibold text-foreground">{successData.donorName}</span> for your contribution of{" "}
-                    <span className="font-bold text-saffron">₹{amount.toLocaleString()}</span> to{" "}
-                    <span className="font-semibold text-foreground">{categoryTitle}</span>.
+                  <p className="text-xs text-[#5C4E46] mt-1">
+                    Thank you{" "}
+                    <span className="font-semibold text-[#29211D]">
+                      {successData.donorName}
+                    </span>{" "}
+                    for your contribution of{" "}
+                    <span className="font-bold text-[#B52A12]">
+                      ₹{amount.toLocaleString("en-IN")}
+                    </span>{" "}
+                    to{" "}
+                    <span className="font-semibold text-[#29211D]">
+                      {categoryTitle}
+                    </span>
+                    .
                   </p>
                 </div>
 
-                {/* Pending Warning for UTR */}
                 {successData.isPending && (
-                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-left text-xs text-amber-700 dark:text-amber-400 space-y-1">
-                    <p className="font-bold flex items-center gap-1.5"><Clock size={14} /> Admin Verification Required</p>
-                    <p>Your UTR reference number has been recorded. Our admin team will verify this against the bank statement within <strong>24 hours</strong>. You will receive a confirmation once verified.</p>
-                    <p className="text-[10px] text-amber-600/70 dark:text-amber-500/70 mt-1">⚠️ Submitting a fake UTR is a punishable offence under Section 66D IT Act.</p>
+                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-left text-xs text-amber-800 space-y-1">
+                    <p className="font-bold flex items-center gap-1.5">
+                      <Clock size={14} /> Admin Verification Required
+                    </p>
+                    <p>
+                      Your UTR reference number has been recorded. Our admin
+                      team will verify this against the bank statement within{" "}
+                      <strong>24 hours</strong>.
+                    </p>
                   </div>
                 )}
 
-                <div className="p-3.5 rounded-xl bg-muted/60 border border-border text-left space-y-1.5 text-xs font-mono">
+                <div className="p-3.5 rounded-xl bg-[#FAF2E0]/70 border border-[#D9A52B]/30 text-left space-y-1.5 text-xs font-mono">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Txn Ref / ID:</span>
-                    <span className="text-foreground font-semibold">{successData.paymentId}</span>
+                    <span className="text-[#5C4E46]">Txn Ref / ID:</span>
+                    <span className="text-[#29211D] font-semibold">
+                      {successData.paymentId}
+                    </span>
                   </div>
                   {successData.utrNumber && (
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">UTR Number:</span>
-                      <span className="text-foreground font-bold">{successData.utrNumber}</span>
+                      <span className="text-[#5C4E46]">UTR Number:</span>
+                      <span className="text-[#29211D] font-bold">
+                        {successData.utrNumber}
+                      </span>
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Order Ref:</span>
-                    <span className="text-foreground">{successData.orderId}</span>
+                    <span className="text-[#5C4E46]">Order Ref:</span>
+                    <span className="text-[#29211D]">{successData.orderId}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Status:</span>
+                    <span className="text-[#5C4E46]">Status:</span>
                     {successData.isPending ? (
-                      <span className="text-amber-500 font-semibold flex items-center gap-1">
+                      <span className="text-amber-700 font-semibold flex items-center gap-1">
                         <Clock size={12} /> Pending Admin Review
                       </span>
                     ) : (
-                      <span className="text-emerald-500 font-semibold flex items-center gap-1">
-                        <CheckCircle2 size={12} /> Verified & Received
+                      <span className="text-emerald-700 font-semibold flex items-center gap-1">
+                        <CheckCircle2 size={12} /> Verified & Recorded
                       </span>
                     )}
                   </div>
                 </div>
 
                 <button
+                  type="button"
                   onClick={onClose}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-saffron to-maroon text-white font-semibold text-xs shadow-md"
+                  className="w-full min-h-[44px] py-3 rounded-full bg-[#B52A12] text-white font-bold text-xs border border-[#D9A52B] shadow-md hover:bg-[#8F1F0B] cursor-pointer"
                 >
                   Done
                 </button>
               </div>
             ) : (
-              /* INSTANT PAYMENT MAIN VIEW */
               <div className="space-y-4">
                 {/* Amount Banner */}
-                <div className="p-3.5 rounded-xl bg-saffron/10 border border-saffron/25 flex justify-between items-center">
+                <div className="p-3.5 rounded-xl bg-[#FAF2E0] border border-[#D9A52B]/40 flex justify-between items-center">
                   <div>
-                    <p className="text-[11px] text-muted-foreground font-medium">Paying For</p>
-                    <p className="text-xs font-bold text-foreground">{categoryTitle}</p>
+                    <p className="text-[11px] text-[#5C4E46] font-medium">
+                      Contributing To
+                    </p>
+                    <p className="text-xs font-bold text-[#29211D]">
+                      {categoryTitle}
+                    </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[11px] text-muted-foreground font-medium">Amount</p>
-                    <p className="text-lg font-extrabold text-saffron">₹{amount.toLocaleString()}</p>
+                    <p className="text-[11px] text-[#5C4E46] font-medium">
+                      Amount
+                    </p>
+                    <p className="text-lg font-extrabold text-[#B52A12]">
+                      ₹{amount.toLocaleString("en-IN")}
+                    </p>
                   </div>
                 </div>
 
                 {/* Tab Switcher */}
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-muted border border-border text-xs font-medium">
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#FAF2E0] border border-[#D9A52B]/30 text-xs font-medium">
                   <button
+                    type="button"
                     onClick={() => setActiveTab("qr")}
-                    className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+                    className={`py-2.5 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                       activeTab === "qr"
-                        ? "bg-card text-saffron shadow-sm font-bold"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? "bg-white text-[#B52A12] shadow-xs font-bold"
+                        : "text-[#5C4E46] hover:text-[#29211D]"
                     }`}
                   >
                     <QrCode size={15} /> QR Code
                   </button>
                   <button
+                    type="button"
                     onClick={() => setActiveTab("apps")}
-                    className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+                    className={`py-2.5 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                       activeTab === "apps"
-                        ? "bg-card text-saffron shadow-sm font-bold"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? "bg-white text-[#B52A12] shadow-xs font-bold"
+                        : "text-[#5C4E46] hover:text-[#29211D]"
                     }`}
                   >
                     <Smartphone size={15} /> UPI Apps
                   </button>
                   <button
+                    type="button"
                     onClick={() => setActiveTab("gateway")}
-                    className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+                    className={`py-2.5 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                       activeTab === "gateway"
-                        ? "bg-card text-saffron shadow-sm font-bold"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? "bg-white text-[#B52A12] shadow-xs font-bold"
+                        : "text-[#5C4E46] hover:text-[#29211D]"
                     }`}
                   >
                     <CreditCard size={15} /> Card/Bank
@@ -392,7 +507,7 @@ export default function PaymentModal({ isOpen, onClose, categoryTitle, amount }:
                 </div>
 
                 {error && (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs flex items-center gap-2">
+                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
                     <AlertCircle size={16} className="shrink-0" />
                     <span>{error}</span>
                   </div>
@@ -400,73 +515,121 @@ export default function PaymentModal({ isOpen, onClose, categoryTitle, amount }:
 
                 {/* VIEW 1: DYNAMIC QR CODE SCAN & PAY */}
                 {activeTab === "qr" && (
-                  <div className="p-4 rounded-2xl bg-card border border-border text-center space-y-3.5 shadow-sm">
-                    <div className="inline-block p-3.5 rounded-2xl bg-white shadow-md border border-border">
-                      <QRCodeSVG value={upiUri} size={170} level="H" includeMargin={true} />
-                    </div>
-
-                    <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-400 text-left">
-                      <p className="font-semibold flex items-center gap-1">
-                        <AlertCircle size={13} className="shrink-0" />
-                        Official Account Configuration Notice
-                      </p>
-                      <p className="mt-0.5 text-[10px] leading-relaxed">
-                        Please verify the official Mahasabha account details with our office (+91 8788594494) before sending payments.
-                      </p>
+                  <div className="p-4 rounded-2xl bg-white border border-[#D9A52B]/35 text-center space-y-3.5 shadow-xs">
+                    <div className="inline-block p-3 rounded-2xl bg-white shadow-sm border border-[#D9A52B]/40">
+                      <QRCodeSVG
+                        value={upiUri}
+                        size={164}
+                        level="H"
+                        includeMargin={true}
+                      />
                     </div>
 
                     <div>
-                      <p className="text-xs font-bold text-foreground">Scan with PhonePe, Paytm, Google Pay, or BHIM</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Payable Amount: <span className="font-extrabold text-saffron">₹{amount.toLocaleString()}</span></p>
+                      <p className="text-xs font-bold text-[#29211D]">
+                        Scan with PhonePe, Paytm, Google Pay, or BHIM
+                      </p>
+                      <p className="text-[11px] text-[#5C4E46] mt-0.5">
+                        Payable Amount:{" "}
+                        <span className="font-extrabold text-[#B52A12]">
+                          ₹{amount.toLocaleString("en-IN")}
+                        </span>
+                      </p>
                     </div>
 
                     {/* Copy UPI VPA Box */}
-                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/70 border border-border text-xs">
+                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#FAF2E0]/70 border border-[#D9A52B]/30 text-xs">
                       <div className="text-left">
-                        <p className="text-[10px] text-muted-foreground">UPI ID (VPA)</p>
-                        <p className="font-mono font-bold text-foreground text-xs">{officialUpiVpa}</p>
+                        <p className="text-[10px] text-[#5C4E46]">
+                          UPI ID (VPA)
+                        </p>
+                        <p className="font-mono font-bold text-[#29211D] text-xs">
+                          {officialUpiVpa}
+                        </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => copyToClipboard(officialUpiVpa)}
-                        className="px-2.5 py-1.5 rounded-lg bg-saffron/10 text-saffron font-semibold hover:bg-saffron/20 flex items-center gap-1 text-xs"
+                        className="px-3 py-1.5 rounded-lg bg-white border border-[#D9A52B]/50 text-[#B52A12] font-bold hover:bg-[#B52A12] hover:text-white transition-colors flex items-center gap-1 text-xs cursor-pointer"
                       >
-                        {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Copied" : "Copy"}
+                        {copied ? <Check size={13} /> : <Copy size={13} />}{" "}
+                        {copied ? "Copied" : "Copy"}
                       </button>
                     </div>
 
-                    {/* Optional Name & UTR Verification */}
-                    <form onSubmit={handleVerifyUtr} className="pt-3 border-t border-border text-left space-y-2.5">
+                    {/* Donor Info & UTR Verification */}
+                    <form
+                      onSubmit={handleVerifyUtr}
+                      className="pt-3 border-t border-[#D9A52B]/25 text-left space-y-2.5"
+                    >
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#29211D] mb-1">
+                            Your Name
+                          </label>
+                          <input
+                            type="text"
+                            value={donorName}
+                            onChange={(e) => setDonorName(e.target.value)}
+                            placeholder="Ramesh Patel"
+                            className="w-full px-3 py-2 rounded-lg bg-[#FFF9EC] border border-[#29211D]/15 text-xs text-[#29211D] focus:outline-none focus:border-[#B52A12]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#29211D] mb-1">
+                            Mobile No.
+                          </label>
+                          <input
+                            type="tel"
+                            value={donorPhone}
+                            onChange={(e) => setDonorPhone(e.target.value)}
+                            placeholder="9876543210"
+                            className="w-full px-3 py-2 rounded-lg bg-[#FFF9EC] border border-[#29211D]/15 text-xs text-[#29211D] focus:outline-none focus:border-[#B52A12]"
+                          />
+                        </div>
+                      </div>
+
                       <div>
-                        <label className="block text-[11px] font-semibold text-foreground mb-1">Your Name (Optional)</label>
+                        <label className="block text-[11px] font-semibold text-[#29211D] mb-1">
+                          Email (for receipt, optional)
+                        </label>
                         <input
-                          type="text"
-                          value={donorName}
-                          onChange={(e) => setDonorName(e.target.value)}
-                          placeholder="e.g. Ramesh Patel"
-                          className="w-full px-3 py-1.5 rounded-lg bg-muted border border-border text-xs text-foreground focus:outline-none focus:border-saffron"
+                          type="email"
+                          value={donorEmail}
+                          onChange={(e) => setDonorEmail(e.target.value)}
+                          placeholder="ramesh@example.com"
+                          className="w-full px-3 py-2 rounded-lg bg-[#FFF9EC] border border-[#29211D]/15 text-xs text-[#29211D] focus:outline-none focus:border-[#B52A12]"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-foreground mb-1">
-                          12-Digit UTR Number <span className="text-muted-foreground font-normal">(After Payment)</span>
+                        <label className="block text-[11px] font-semibold text-[#29211D] mb-1">
+                          12-Digit UTR Number{" "}
+                          <span className="text-[#5C4E46] font-normal">
+                            (After Payment)
+                          </span>
                         </label>
                         <div className="flex gap-2">
                           <input
                             type="text"
                             maxLength={12}
                             value={utrNumber}
-                            onChange={(e) => setUtrNumber(e.target.value.replace(/\D/g, ""))}
-                            placeholder="e.g. 423456789012"
-                            className="flex-1 px-3 py-1.5 rounded-lg bg-muted border border-border font-mono text-xs text-foreground focus:outline-none focus:border-saffron"
+                            onChange={(e) =>
+                              setUtrNumber(e.target.value.replace(/\D/g, ""))
+                            }
+                            placeholder="423456789012"
+                            className="flex-1 px-3 py-2 rounded-lg bg-[#FFF9EC] border border-[#29211D]/15 font-mono text-xs text-[#29211D] focus:outline-none focus:border-[#B52A12]"
                           />
                           <button
                             type="submit"
                             disabled={loading || utrNumber.length !== 12}
-                            className="px-3.5 py-1.5 rounded-lg bg-saffron text-white font-bold text-xs hover:bg-saffron/90 disabled:opacity-50"
+                            className="px-4 py-2 rounded-lg bg-[#B52A12] text-white font-bold text-xs hover:bg-[#8F1F0B] disabled:opacity-50 cursor-pointer"
                           >
-                            {loading ? <Loader2 size={14} className="animate-spin" /> : "Confirm UTR"}
+                            {loading ? (
+                              <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                              "Confirm UTR"
+                            )}
                           </button>
                         </div>
                       </div>
@@ -476,99 +639,151 @@ export default function PaymentModal({ isOpen, onClose, categoryTitle, amount }:
 
                 {/* VIEW 2: INSTANT MOBILE UPI APPS */}
                 {activeTab === "apps" && (
-                  <div className="space-y-2.5">
-                    <p className="text-xs text-muted-foreground text-center font-medium">
-                      Tap to open directly in your mobile app:
+                  <div className="space-y-3">
+                    <p className="text-xs text-[#5C4E46] text-center font-medium">
+                      Tap to open directly in your mobile UPI app:
                     </p>
 
                     <div className="grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenApp("phonepe")}
-                        className="p-3.5 rounded-xl bg-muted/60 border border-border hover:border-saffron/50 flex items-center gap-3 transition-all hover:scale-[1.02] text-left cursor-pointer"
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-[#FAF2E0] border border-[#D9A52B]/40 text-[#B52A12] flex items-center justify-center font-bold text-xs">
-                          P
-                        </div>
-                        <div className="text-left">
-                          <p className="text-xs font-bold text-foreground">PhonePe</p>
-                          <p className="text-[10px] text-muted-foreground flex items-center gap-0.5">Open App <ExternalLink size={9} /></p>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleOpenApp("gpay")}
-                        className="p-3.5 rounded-xl bg-muted/60 border border-border hover:border-saffron/50 flex items-center gap-3 transition-all hover:scale-[1.02] text-left cursor-pointer"
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold text-xs">
-                          G
-                        </div>
-                        <div className="text-left">
-                          <p className="text-xs font-bold text-foreground">Google Pay</p>
-                          <p className="text-[10px] text-muted-foreground flex items-center gap-0.5">Open App <ExternalLink size={9} /></p>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleOpenApp("paytm")}
-                        className="p-3.5 rounded-xl bg-muted/60 border border-border hover:border-saffron/50 flex items-center gap-3 transition-all hover:scale-[1.02] text-left cursor-pointer"
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-500 flex items-center justify-center font-bold text-xs">
-                          ₹
-                        </div>
-                        <div className="text-left">
-                          <p className="text-xs font-bold text-foreground">Paytm UPI</p>
-                          <p className="text-[10px] text-muted-foreground flex items-center gap-0.5">Open App <ExternalLink size={9} /></p>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleOpenApp("bhim")}
-                        className="p-3.5 rounded-xl bg-muted/60 border border-border hover:border-saffron/50 flex items-center gap-3 transition-all hover:scale-[1.02] text-left cursor-pointer"
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center font-bold text-xs">
-                          B
-                        </div>
-                        <div className="text-left">
-                          <p className="text-xs font-bold text-foreground">BHIM UPI</p>
-                          <p className="text-[10px] text-muted-foreground flex items-center gap-0.5">Open App <ExternalLink size={9} /></p>
-                        </div>
-                      </button>
+                      {(
+                        [
+                          {
+                            key: "phonepe",
+                            label: "PhonePe",
+                            badge: "P",
+                            cls: "bg-[#FAF2E0] text-[#B52A12]",
+                          },
+                          {
+                            key: "gpay",
+                            label: "Google Pay",
+                            badge: "G",
+                            cls: "bg-emerald-50 text-emerald-700",
+                          },
+                          {
+                            key: "paytm",
+                            label: "Paytm UPI",
+                            badge: "₹",
+                            cls: "bg-sky-50 text-sky-700",
+                          },
+                          {
+                            key: "bhim",
+                            label: "BHIM UPI",
+                            badge: "B",
+                            cls: "bg-amber-50 text-amber-700",
+                          },
+                        ] as const
+                      ).map((appItem) => (
+                        <button
+                          key={appItem.key}
+                          type="button"
+                          onClick={() => handleOpenApp(appItem.key)}
+                          className="p-3.5 rounded-xl bg-[#FFF9EC] border border-[#D9A52B]/40 hover:border-[#B52A12] flex items-center gap-3 transition-all text-left cursor-pointer"
+                        >
+                          <div
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${appItem.cls}`}
+                          >
+                            {appItem.badge}
+                          </div>
+                          <div>
+                            <p className="text-xs font-bold text-[#29211D]">
+                              {appItem.label}
+                            </p>
+                            <p className="text-[10px] text-[#5C4E46] flex items-center gap-0.5">
+                              Open App <ExternalLink size={9} />
+                            </p>
+                          </div>
+                        </button>
+                      ))}
                     </div>
                   </div>
                 )}
 
-                {/* VIEW 3: CARDS & NETBANKING GATEWAY */}
+                {/* VIEW 3: CARDS & NETBANKING GATEWAY (DEMO + RAZORPAY) */}
                 {activeTab === "gateway" && (
-                  <div className="p-5 rounded-2xl bg-card border border-border text-center space-y-3.5">
-                    <div className="flex justify-center gap-3 text-saffron">
-                      <CreditCard size={30} />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-foreground text-sm">Credit/Debit Card & Net Banking</h4>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Pay via Visa, Mastercard, RuPay, or Net Banking.
+                  <div className="p-5 rounded-2xl bg-white border border-[#D9A52B]/35 space-y-3.5">
+                    <div className="text-center">
+                      <CreditCard
+                        size={28}
+                        className="mx-auto text-[#B52A12] mb-1.5"
+                      />
+                      <h4 className="font-bold text-[#29211D] text-sm">
+                        Card, Net Banking & Instant Gateway
+                      </h4>
+                      <p className="text-xs text-[#5C4E46] mt-0.5">
+                        Pay securely via Visa, Mastercard, RuPay, or Net
+                        Banking.
                       </p>
                     </div>
 
+                    <div className="space-y-2.5 text-left">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#29211D] mb-1">
+                          Full Name *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={donorName}
+                          onChange={(e) => setDonorName(e.target.value)}
+                          placeholder="e.g. Ramesh Chaudhary"
+                          className="w-full px-3 py-2 rounded-lg bg-[#FFF9EC] border border-[#29211D]/15 text-xs text-[#29211D] focus:outline-none focus:border-[#B52A12]"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#29211D] mb-1">
+                            Mobile Number *
+                          </label>
+                          <input
+                            type="tel"
+                            required
+                            value={donorPhone}
+                            onChange={(e) => setDonorPhone(e.target.value)}
+                            placeholder="9876543210"
+                            className="w-full px-3 py-2 rounded-lg bg-[#FFF9EC] border border-[#29211D]/15 text-xs text-[#29211D] focus:outline-none focus:border-[#B52A12]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#29211D] mb-1">
+                            Email (Optional)
+                          </label>
+                          <input
+                            type="email"
+                            value={donorEmail}
+                            onChange={(e) => setDonorEmail(e.target.value)}
+                            placeholder="donor@mail.com"
+                            className="w-full px-3 py-2 rounded-lg bg-[#FFF9EC] border border-[#29211D]/15 text-xs text-[#29211D] focus:outline-none focus:border-[#B52A12]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
                     <button
+                      type="button"
                       onClick={handleGatewayPay}
                       disabled={loading}
-                      className="w-full py-3 rounded-full bg-gradient-to-r from-saffron to-maroon text-white font-bold text-xs shadow-md disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="w-full min-h-[44px] py-3 rounded-full bg-[#B52A12] text-white font-bold text-xs border border-[#D9A52B] shadow-md hover:bg-[#8F1F0B] disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      {loading ? <Loader2 size={16} className="animate-spin" /> : <Lock size={15} />}
-                      Launch Cards/Bank Gateway (₹{amount.toLocaleString()})
+                      {loading ? (
+                        <Loader2 size={16} className="animate-spin" />
+                      ) : (
+                        <Lock size={15} />
+                      )}
+                      Proceed to Gateway (₹{amount.toLocaleString("en-IN")})
                     </button>
                   </div>
                 )}
 
                 {/* Security Footer */}
-                <div className="p-2.5 rounded-xl bg-muted/40 border border-border flex items-center justify-center gap-2 text-[11px] text-muted-foreground text-center">
-                  <ShieldCheck size={14} className="text-emerald-500 shrink-0" />
-                  <span>100% Direct Bank Transfer. Zero hidden fees.</span>
+                <div className="p-2.5 rounded-xl bg-[#FAF2E0]/60 border border-[#D9A52B]/25 flex items-center justify-center gap-2 text-[11px] text-[#5C4E46] text-center">
+                  <ShieldCheck
+                    size={14}
+                    className="text-emerald-600 shrink-0"
+                  />
+                  <span>
+                    100% Direct Mahasabha Account Transfer. Server-verified
+                    records.
+                  </span>
                 </div>
               </div>
             )}

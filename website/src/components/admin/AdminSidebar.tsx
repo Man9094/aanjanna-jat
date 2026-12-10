@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   Shield,
+  IndianRupee,
 } from "lucide-react";
 import type { AdminRole } from "@/services/admin-session";
 import { AdminAuthService } from "@/services/admin-auth.service";
@@ -30,6 +31,7 @@ interface NavItem {
 const navItems: NavItem[] = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard, minRole: "VIEWER" },
   { label: "Members", href: "/admin/members", icon: Users, minRole: "VIEWER" },
+  { label: "Donations", href: "/admin/donations", icon: IndianRupee, minRole: "VIEWER" },
   { label: "Gotras", href: "/admin/gotras", icon: Compass, minRole: "VIEWER" },
   { label: "Directory", href: "/admin/directory", icon: FolderTree, minRole: "VIEWER" },
   { label: "Events", href: "/admin/events", icon: Calendar, minRole: "EDITOR" },
