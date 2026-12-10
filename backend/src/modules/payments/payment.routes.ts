@@ -13,15 +13,19 @@ import { authorize } from "../../middleware/authorize";
 
 const router = Router();
 
-// Public: Create payment order
+// Public: Create payment order (supports Demo Mode & Live Razorpay)
 router.post(
   "/create-order",
-  rateLimit({ windowMs: 15 * 60 * 1000, maxRequests: 30, message: "Too many payment order requests." }),
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 30,
+    message: "Too many payment order requests.",
+  }),
   validateBody(createOrderSchema),
   PaymentController.createOrder
 );
 
-// Public: Verify Razorpay signature
+// Public: Verify Razorpay / Demo signature
 router.post(
   "/verify",
   validateBody(verifySchema),
@@ -31,13 +35,30 @@ router.post(
 // Public: Submit UPI reference (UTR)
 router.post(
   "/verify-upi",
-  rateLimit({ windowMs: 15 * 60 * 1000, maxRequests: 20, message: "Too many UPI submissions." }),
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 20,
+    message: "Too many UPI submissions.",
+  }),
   validateBody(verifyUpiSchema),
   PaymentController.submitUpi
 );
 
+// Admin: View gateway / demo donation orders
+router.get(
+  "/orders",
+  authenticate,
+  authorize("VIEWER"),
+  PaymentController.listOrders
+);
+
 // Admin: View UPI submissions
-router.get("/upi-submissions", authenticate, authorize("VIEWER"), PaymentController.listUpi);
+router.get(
+  "/upi-submissions",
+  authenticate,
+  authorize("VIEWER"),
+  PaymentController.listUpi
+);
 
 // Admin: Review UPI submission (ADMIN+)
 router.post(
@@ -48,7 +69,7 @@ router.post(
   PaymentController.reviewUpi
 );
 
-// Webhook endpoint
+// Razorpay Webhook endpoint (verified against raw request buffer)
 router.post("/webhook", PaymentController.webhook);
 
 export default router;
