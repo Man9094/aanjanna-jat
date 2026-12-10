@@ -3,7 +3,7 @@ import { requireAdmin, hasRole } from "@/services/admin-session";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import MemberActions from "./MemberActions";
-import { ArrowLeft, User, MapPin, Phone, Droplets, Calendar, Briefcase } from "lucide-react";
+import { ArrowLeft, User, MapPin, Phone, Droplets, Calendar, Briefcase, Award, ExternalLink } from "lucide-react";
 import { Member } from "@/services/member.service";
 
 export default async function MemberDetailPage({
@@ -59,6 +59,7 @@ export default async function MemberDetailPage({
     { icon: User, label: "Full Name / पूरा नाम", value: member.name },
     { icon: User, label: "Father/Spouse / पिता/पति", value: member.fatherOrSpouse || "—" },
     { icon: User, label: "Gotra / गोत्र", value: member.gotra },
+    { icon: Award, label: "Designation / पदनाम", value: member.designation || "सक्रिय सदस्य" },
     { icon: MapPin, label: "Village / गाँव", value: member.village },
     { icon: MapPin, label: "District / जिला", value: member.district },
     { icon: MapPin, label: "State / राज्य", value: member.state },
@@ -132,6 +133,36 @@ export default async function MemberDetailPage({
 
         {/* Actions Panel */}
         <div className="space-y-4">
+          {/* Uploaded Passport Photo */}
+          <div className="rounded-xl border border-[#E5DDD3] bg-white p-5 shadow-sm">
+            <h3 className="text-xs font-bold text-[#999] uppercase tracking-wide">
+              Member Portrait Photo
+            </h3>
+            <div className="mt-3 flex flex-col items-center gap-3">
+              <div className="h-36 w-28 overflow-hidden rounded-lg border-2 border-[#D9A52B] bg-[#FAF2E0] flex items-center justify-center">
+                {member.photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={member.photoUrl}
+                    alt={member.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <User size={36} className="text-[#8B1E1E]/40" />
+                )}
+              </div>
+              {member.status === "APPROVED" && (
+                <Link
+                  href={`/verify?id=${encodeURIComponent(member.memberId)}`}
+                  target="_blank"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B1E1E] hover:underline"
+                >
+                  Open Public Verification Card <ExternalLink size={12} />
+                </Link>
+              )}
+            </div>
+          </div>
+
           {/* Review Status */}
           {member.reviewedAt && (
             <div className="rounded-xl border border-[#E5DDD3] bg-white p-5 shadow-sm">
