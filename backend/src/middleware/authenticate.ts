@@ -6,6 +6,7 @@ import { AppError } from "../shared/errors/AppError";
 
 export interface AuthenticatedAdmin {
   id: string;
+  username: string;
   email: string;
   name: string;
   role: "SUPER_ADMIN" | "ADMIN" | "EDITOR" | "VIEWER";
@@ -15,13 +16,14 @@ declare global {
   namespace Express {
     interface Request {
       admin?: AuthenticatedAdmin;
+      rawBody?: Buffer;
     }
   }
 }
 
 export async function authenticate(
   req: Request,
-  res: Response,
+  _res: Response,
   next: NextFunction
 ) {
   try {
@@ -37,9 +39,9 @@ export async function authenticate(
     }
 
     // Verify JWT
-    let decoded: any;
+    let decoded: { id?: string } | null = null;
     try {
-      decoded = jwt.verify(token, env.JWT_SECRET);
+      decoded = jwt.verify(token, env.JWT_SECRET) as { id?: string };
     } catch {
       throw new AppError("Invalid or expired session. Please sign in again.", 401);
     }
@@ -53,6 +55,7 @@ export async function authenticate(
       where: { id: decoded.id },
       select: {
         id: true,
+        username: true,
         email: true,
         name: true,
         role: true,
@@ -66,6 +69,7 @@ export async function authenticate(
 
     req.admin = {
       id: admin.id,
+      username: admin.username,
       email: admin.email,
       name: admin.name,
       role: admin.role as AuthenticatedAdmin["role"],

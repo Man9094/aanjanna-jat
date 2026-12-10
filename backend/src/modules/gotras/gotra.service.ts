@@ -14,9 +14,10 @@ export class GotraService {
       where: search
         ? {
             OR: [
-              { en: { contains: search } },
+              { en: { contains: search, mode: "insensitive" } },
               { hi: { contains: search } },
-              { id: { contains: search } },
+              { gu: { contains: search } },
+              { id: { contains: search, mode: "insensitive" } },
             ],
           }
         : undefined,

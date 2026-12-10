@@ -26,11 +26,11 @@ export class DirectoryService {
     }
     if (options.search) {
       where.OR = [
-        { villageEn: { contains: options.search } },
+        { villageEn: { contains: options.search, mode: "insensitive" } },
         { villageHi: { contains: options.search } },
-        { districtEn: { contains: options.search } },
+        { districtEn: { contains: options.search, mode: "insensitive" } },
         { districtHi: { contains: options.search } },
-        { talukaEn: { contains: options.search } },
+        { talukaEn: { contains: options.search, mode: "insensitive" } },
         { talukaHi: { contains: options.search } },
       ];
     }

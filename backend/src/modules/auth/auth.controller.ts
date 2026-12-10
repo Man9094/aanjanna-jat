@@ -10,8 +10,9 @@ const COOKIE_MAX_AGE = 8 * 60 * 60 * 1000; // 8 hours
 export class AuthController {
   static async login(req: Request, res: Response, next: NextFunction) {
     try {
-      const { email, password } = req.body;
-      const { token, admin } = await AuthService.login(email, password);
+      const { identifier, email, username, password } = req.body;
+      const loginId = identifier || username || email;
+      const { token, admin } = await AuthService.login(loginId, password);
 
       // Clear failed rate-limit attempts on success
       clearRateLimit("/api/auth/login", req);
