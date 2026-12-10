@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useLanguage } from "@/context/LanguageContext";
+import { SubscriptionService } from "@/services/subscription.service";
 
 const Facebook = ({ size = 16 }: { size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor">
@@ -36,10 +37,26 @@ const Youtube = ({ size = 16 }: { size?: number }) => (
 );
 
 const socialLinks = [
-  { icon: Facebook, href: "https://facebook.com", label: "Facebook" },
-  { icon: TwitterX, href: "https://twitter.com", label: "Twitter" },
-  { icon: Instagram, href: "https://instagram.com", label: "Instagram" },
-  { icon: Youtube, href: "https://youtube.com", label: "YouTube" },
+  {
+    icon: Facebook,
+    href: "https://facebook.com/aanjanajatmahasabha",
+    label: "Facebook",
+  },
+  {
+    icon: TwitterX,
+    href: "https://x.com/aanjanajat",
+    label: "X (Twitter)",
+  },
+  {
+    icon: Instagram,
+    href: "https://instagram.com/aanjanajatmahasabha",
+    label: "Instagram",
+  },
+  {
+    icon: Youtube,
+    href: "https://youtube.com/@aanjanajatmahasabha",
+    label: "YouTube",
+  },
 ];
 
 export default function Footer() {
@@ -60,12 +77,25 @@ export default function Footer() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
+  const [submittingNewsletter, setSubmittingNewsletter] = useState(false);
+
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
-    setSubscribed(true);
-    setEmail("");
-    setTimeout(() => setSubscribed(false), 4000);
+    if (!email.trim() || submittingNewsletter) return;
+    setSubmittingNewsletter(true);
+    try {
+      await SubscriptionService.subscribe({
+        email: email.trim(),
+        source: "newsletter",
+      });
+      setSubscribed(true);
+      setEmail("");
+      setTimeout(() => setSubscribed(false), 4000);
+    } catch {
+      // Keep input intact on network error so user can retry
+    } finally {
+      setSubmittingNewsletter(false);
+    }
   };
 
   const quickLinks = [

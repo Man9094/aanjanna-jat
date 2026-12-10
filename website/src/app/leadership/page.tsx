@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import PageHero from "@/components/shared/PageHero";
 import SectionHeading from "@/components/shared/SectionHeading";
 import LeaderCard from "@/components/shared/LeaderCard";
-import { leaders } from "@/data/leaders";
+import { leaders as staticLeaders, type Leader } from "@/data/leaders";
+import { LeaderService } from "@/services/leader.service";
 import { useLanguage } from "@/context/LanguageContext";
 
 const tabs = [
@@ -18,8 +19,24 @@ const tabs = [
 export default function LeadershipPage() {
   const { language } = useLanguage();
   const [activeTab, setActiveTab] = useState("national");
-  const president = leaders.find((l) => l.designation === "National President");
-  const filtered = leaders.filter((l) => l.category === activeTab);
+  const [leaderList, setLeaderList] = useState<Leader[]>(staticLeaders);
+
+  useEffect(() => {
+    LeaderService.getPublicLeaders()
+      .then((remote) => {
+        if (remote && remote.length > 0) setLeaderList(remote);
+      })
+      .catch(() => {
+        // Keep static fallback if backend is offline
+      });
+  }, []);
+
+  const president = leaderList.find(
+    (l) =>
+      l.designation.toLowerCase().includes("national president") ||
+      l.designationHi.includes("राष्ट्रीय अध्यक्ष")
+  );
+  const filtered = leaderList.filter((l) => l.category === activeTab);
 
   return (
     <>

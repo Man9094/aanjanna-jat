@@ -1,13 +1,20 @@
 export interface Leader {
-  id: number;
+  id: string | number;
   name: string;
   nameHi: string;
+  nameGu?: string | null;
   designation: string;
   designationHi: string;
+  designationGu?: string | null;
   bio: string;
-  image: string;
-  phone?: string;
-  email?: string;
+  bioHi?: string | null;
+  image?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  facebookUrl?: string | null;
+  twitterUrl?: string | null;
+  instagramUrl?: string | null;
+  linkedinUrl?: string | null;
   social?: {
     facebook?: string;
     twitter?: string;
@@ -18,20 +25,18 @@ export interface Leader {
 }
 
 export interface ExecutiveMember {
-  id: number;
+  id: string | number;
   name: string;
   nameHi: string;
+  nameGu?: string | null;
   designation: string;
   designationHi: string;
+  designationGu?: string | null;
   state: "gujarat" | "mp" | "rajasthan";
   district: string;
-  phone?: string;
-  image: string;
+  phone?: string | null;
+  image?: string | null;
 }
 
-// No office bearers, committee members or executive records have been supplied
-// or verified yet. The leadership and community-member features (pages, cards,
-// state filters) stay in place and will list real people as soon as the
-// Mahasabha office provides their details. No names are invented here.
 export const leaders: Leader[] = [];
 export const communityExecutiveMembers: ExecutiveMember[] = [];
