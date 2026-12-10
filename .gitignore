@@ -23,3 +23,7 @@ dev.db*
 backend/.env
 !backend/.env.example
 !website/.env.example
+
+# Local-only engineering documentation (never push to GitHub)
+docs/
+website/docs/
