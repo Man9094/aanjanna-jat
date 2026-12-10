@@ -6,7 +6,12 @@ export class MemberController {
   static async register(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await MemberService.registerMember(req.body);
-      return sendSuccess(res, result, 201, "Membership application submitted successfully");
+      return sendSuccess(
+        res,
+        result,
+        201,
+        "Membership application submitted successfully"
+      );
     } catch (err) {
       next(err);
     }
@@ -31,6 +36,31 @@ export class MemberController {
     try {
       const member = await MemberService.getMemberById(req.params.id);
       return sendSuccess(res, { member });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async update(req: Request, res: Response, next: NextFunction) {
+    try {
+      const member = await MemberService.updateMember(
+        req.params.id,
+        req.body,
+        req.admin!.id
+      );
+      return sendSuccess(res, { member }, 200, "Member updated successfully");
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async delete(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await MemberService.deleteMember(
+        req.params.id,
+        req.admin!.id
+      );
+      return sendSuccess(res, result, 200, "Member deleted successfully");
     } catch (err) {
       next(err);
     }

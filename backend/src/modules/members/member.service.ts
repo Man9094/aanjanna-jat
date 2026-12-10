@@ -6,6 +6,7 @@ export interface CreateMemberInput {
   name: string;
   fatherOrSpouse?: string;
   gotra: string;
+  designation?: string;
   village: string;
   district: string;
   state: string;
@@ -16,9 +17,6 @@ export interface CreateMemberInput {
 }
 
 export class MemberService {
-  /**
-   * Generates a unique sequential/random Member ID in format: AJM-YYYY-XXXX
-   */
   private static async generateMemberId(): Promise<string> {
     const year = new Date().getFullYear();
     for (let attempts = 0; attempts < 10; attempts++) {
@@ -29,14 +27,9 @@ export class MemberService {
       });
       if (!existing) return candidate;
     }
-    // Fallback timestamp-based if collisions occur
     return `AJM-${year}-${Date.now().toString().slice(-4)}`;
   }
 
-  /**
-   * Public membership registration.
-   * Forces status to PENDING. Mass assignment protected.
-   */
   static async registerMember(data: CreateMemberInput) {
     const memberId = await this.generateMemberId();
 
@@ -46,6 +39,7 @@ export class MemberService {
         name: data.name.trim(),
         fatherOrSpouse: data.fatherOrSpouse?.trim() || null,
         gotra: data.gotra.trim(),
+        designation: data.designation?.trim() || "सक्रिय सदस्य",
         village: data.village.trim(),
         district: data.district.trim(),
         state: data.state.trim(),
@@ -53,7 +47,7 @@ export class MemberService {
         bloodGroup: data.bloodGroup?.trim() || null,
         contact: data.contact.trim(),
         photoUrl: data.photoUrl?.trim() || null,
-        status: "PENDING", // Always PENDING for new applications
+        status: "PENDING",
       },
     });
 
@@ -62,13 +56,11 @@ export class MemberService {
       memberId: member.memberId,
       name: member.name,
       status: member.status,
-      message: "Application submitted successfully and is pending administrative review.",
+      message:
+        "Application submitted successfully and is pending administrative review.",
     };
   }
 
-  /**
-   * Admin list of members with search and filter.
-   */
   static async listMembers(query: {
     status?: string;
     search?: string;
@@ -79,19 +71,23 @@ export class MemberService {
     const limit = Math.max(1, Math.min(100, query.limit || 20));
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
 
-    if (query.status && ["PENDING", "APPROVED", "REJECTED"].includes(query.status)) {
+    if (
+      query.status &&
+      ["PENDING", "APPROVED", "REJECTED"].includes(query.status)
+    ) {
       where.status = query.status;
     }
 
     if (query.search && query.search.trim().length > 0) {
       const term = query.search.trim();
       where.OR = [
-        { name: { contains: term } },
-        { memberId: { contains: term } },
-        { gotra: { contains: term } },
-        { village: { contains: term } },
+        { name: { contains: term, mode: "insensitive" } },
+        { memberId: { contains: term, mode: "insensitive" } },
+        { gotra: { contains: term, mode: "insensitive" } },
+        { village: { contains: term, mode: "insensitive" } },
+        { district: { contains: term, mode: "insensitive" } },
         { contact: { contains: term } },
       ];
     }
@@ -127,6 +123,94 @@ export class MemberService {
     return member;
   }
 
+  static async updateMember(
+    id: string,
+    data: Partial<CreateMemberInput> & {
+      status?: "PENDING" | "APPROVED" | "REJECTED";
+      reviewNote?: string;
+    },
+    adminId: string
+  ) {
+    const existing = await prisma.member.findUnique({ where: { id } });
+    if (!existing) {
+      throw new AppError("Member record not found.", 404);
+    }
+
+    const updated = await prisma.member.update({
+      where: { id },
+      data: {
+        ...(data.name !== undefined ? { name: data.name.trim() } : {}),
+        ...(data.fatherOrSpouse !== undefined
+          ? { fatherOrSpouse: data.fatherOrSpouse?.trim() || null }
+          : {}),
+        ...(data.gotra !== undefined ? { gotra: data.gotra.trim() } : {}),
+        ...(data.designation !== undefined
+          ? { designation: data.designation?.trim() || "सक्रिय सदस्य" }
+          : {}),
+        ...(data.village !== undefined ? { village: data.village.trim() } : {}),
+        ...(data.district !== undefined
+          ? { district: data.district.trim() }
+          : {}),
+        ...(data.state !== undefined ? { state: data.state.trim() } : {}),
+        ...(data.occupation !== undefined
+          ? { occupation: data.occupation?.trim() || null }
+          : {}),
+        ...(data.bloodGroup !== undefined
+          ? { bloodGroup: data.bloodGroup?.trim() || null }
+          : {}),
+        ...(data.contact !== undefined ? { contact: data.contact.trim() } : {}),
+        ...(data.photoUrl !== undefined
+          ? { photoUrl: data.photoUrl?.trim() || null }
+          : {}),
+        ...(data.status !== undefined
+          ? {
+              status: data.status,
+              reviewedBy: adminId,
+              reviewedAt: new Date(),
+            }
+          : {}),
+        ...(data.reviewNote !== undefined
+          ? { reviewNote: data.reviewNote?.trim() || null }
+          : {}),
+      },
+    });
+
+    await AuditService.log({
+      action: "MEMBER_UPDATED",
+      targetType: "MEMBER",
+      targetId: id,
+      adminId,
+      metadata: {
+        memberId: updated.memberId,
+        changes: Object.keys(data),
+      },
+    });
+
+    return updated;
+  }
+
+  static async deleteMember(id: string, adminId: string) {
+    const existing = await prisma.member.findUnique({ where: { id } });
+    if (!existing) {
+      throw new AppError("Member record not found.", 404);
+    }
+
+    await prisma.member.delete({ where: { id } });
+
+    await AuditService.log({
+      action: "MEMBER_DELETED",
+      targetType: "MEMBER",
+      targetId: id,
+      adminId,
+      metadata: {
+        deletedMemberId: existing.memberId,
+        deletedName: existing.name,
+      },
+    });
+
+    return { deleted: true, id };
+  }
+
   static async approveMember(id: string, reviewerId: string, note?: string) {
     const member = await prisma.member.findUnique({ where: { id } });
 
@@ -135,7 +219,10 @@ export class MemberService {
     }
 
     if (member.status !== "PENDING") {
-      throw new AppError(`Cannot approve: member is already ${member.status}.`, 409);
+      throw new AppError(
+        `Cannot approve: member is already ${member.status}.`,
+        409
+      );
     }
 
     const updated = await prisma.member.update({
@@ -171,7 +258,10 @@ export class MemberService {
     }
 
     if (member.status !== "PENDING") {
-      throw new AppError(`Cannot reject: member is already ${member.status}.`, 409);
+      throw new AppError(
+        `Cannot reject: member is already ${member.status}.`,
+        409
+      );
     }
 
     const updated = await prisma.member.update({
@@ -205,12 +295,16 @@ export class MemberService {
       select: {
         memberId: true,
         name: true,
+        fatherOrSpouse: true,
         gotra: true,
+        designation: true,
         village: true,
         district: true,
         state: true,
+        photoUrl: true,
         status: true,
         reviewedAt: true,
+        createdAt: true,
       },
     });
 

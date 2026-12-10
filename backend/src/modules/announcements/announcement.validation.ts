@@ -1,15 +1,31 @@
 import { z } from "zod";
 
+const categoryEnum = z.enum([
+  "announcement",
+  "press",
+  "notice",
+  "achievement",
+  "general",
+]);
+
 export const createAnnouncementSchema = z.object({
   title: z.string().min(2).max(200),
   titleHi: z.string().max(200).optional(),
-  content: z.string().min(5).max(5000),
+  titleGu: z.string().max(200).optional(),
+  slug: z
+    .string()
+    .max(160)
+    .regex(/^[a-z0-9-]+$/, "Slug must be lowercase alphanumeric with hyphens")
+    .optional(),
+  excerpt: z.string().max(500).optional(),
+  excerptHi: z.string().max(500).optional(),
+  content: z.string().min(5).max(15000),
+  contentHi: z.string().max(15000).optional(),
+  category: categoryEnum.default("announcement"),
+  author: z.string().max(120).default("Anjana Jat Mahasabha"),
+  image: z.string().max(500).optional(),
+  featured: z.boolean().default(false),
   isPublished: z.boolean().default(false),
 });
 
-export const updateAnnouncementSchema = z.object({
-  title: z.string().min(2).max(200).optional(),
-  titleHi: z.string().max(200).optional(),
-  content: z.string().min(5).max(5000).optional(),
-  isPublished: z.boolean().optional(),
-});
+export const updateAnnouncementSchema = createAnnouncementSchema.partial();
