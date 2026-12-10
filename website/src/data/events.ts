@@ -1,18 +1,15 @@
 export interface Event {
-  id: number;
+  id: string | number;
   title: string;
-  titleHi: string;
+  titleHi?: string | null;
   description: string;
   date: string;
-  time: string;
+  time?: string | null;
   location: string;
   category: "conference" | "cultural" | "sports" | "seminar" | "meeting" | "social";
-  image: string;
+  image?: string | null;
   isUpcoming: boolean;
-  registrationLink?: string;
+  registrationLink?: string | null;
 }
 
-// No event records have been supplied or verified by the Mahasabha office yet.
-// The events feature (page, filters, cards) stays in place and will list real
-// records as soon as owner-provided data is added here.
 export const events: Event[] = [];

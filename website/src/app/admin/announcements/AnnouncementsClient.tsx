@@ -12,7 +12,11 @@ import {
   AlertCircle,
   Loader2,
 } from "lucide-react";
-import { Announcement, AnnouncementService } from "@/services/announcement.service";
+import {
+  Announcement,
+  AnnouncementCategory,
+  AnnouncementService,
+} from "@/services/announcement.service";
 import type { AdminRole } from "@/services/admin-session";
 import AdminEmptyState from "@/components/admin/AdminEmptyState";
 
@@ -34,7 +38,12 @@ export default function AnnouncementsClient({
 
   const [title, setTitle] = useState("");
   const [titleHi, setTitleHi] = useState("");
+  const [excerpt, setExcerpt] = useState("");
   const [content, setContent] = useState("");
+  const [contentHi, setContentHi] = useState("");
+  const [category, setCategory] = useState<AnnouncementCategory>("announcement");
+  const [author, setAuthor] = useState("Mahasabha Secretariat");
+  const [featured, setFeatured] = useState(false);
   const [isPublished, setIsPublished] = useState(true);
 
   const [loading, setLoading] = useState(false);
@@ -48,7 +57,12 @@ export default function AnnouncementsClient({
   const resetForm = () => {
     setTitle("");
     setTitleHi("");
+    setExcerpt("");
     setContent("");
+    setContentHi("");
+    setCategory("announcement");
+    setAuthor("Mahasabha Secretariat");
+    setFeatured(false);
     setIsPublished(true);
   };
 
@@ -61,7 +75,12 @@ export default function AnnouncementsClient({
       await AnnouncementService.create({
         title: title.trim(),
         titleHi: titleHi.trim() || undefined,
+        excerpt: excerpt.trim() || undefined,
         content: content.trim(),
+        contentHi: contentHi.trim() || undefined,
+        category,
+        author: author.trim() || "Mahasabha Secretariat",
+        featured,
         isPublished,
       });
 
@@ -85,7 +104,12 @@ export default function AnnouncementsClient({
       await AnnouncementService.update(editingAnn.id, {
         title: title.trim(),
         titleHi: titleHi.trim() || undefined,
+        excerpt: excerpt.trim() || undefined,
         content: content.trim(),
+        contentHi: contentHi.trim() || undefined,
+        category,
+        author: author.trim() || "Mahasabha Secretariat",
+        featured,
         isPublished,
       });
 
@@ -221,6 +245,14 @@ export default function AnnouncementsClient({
                     >
                       {ann.isPublished ? "Published" : "Draft"}
                     </span>
+                    <span className="inline-block rounded-full bg-[#FAF2E0] px-2 py-0.5 text-[10px] font-bold uppercase text-[#B52A12]">
+                      {ann.category || "announcement"}
+                    </span>
+                    {ann.featured && (
+                      <span className="inline-block rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                        Featured
+                      </span>
+                    )}
                   </div>
                   {ann.titleHi && (
                     <p className="mt-0.5 text-xs text-[#888] font-devanagari">
@@ -253,7 +285,12 @@ export default function AnnouncementsClient({
                         setEditingAnn(ann);
                         setTitle(ann.title);
                         setTitleHi(ann.titleHi || "");
+                        setExcerpt(ann.excerpt || "");
                         setContent(ann.content);
+                        setContentHi(ann.contentHi || "");
+                        setCategory(ann.category || "announcement");
+                        setAuthor(ann.author || "Mahasabha Secretariat");
+                        setFeatured(Boolean(ann.featured));
                         setIsPublished(ann.isPublished);
                         setError(null);
                       }}
@@ -310,11 +347,49 @@ export default function AnnouncementsClient({
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#555] uppercase">Category</label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as AnnouncementCategory)}
+                    className="mt-1 w-full rounded-lg border border-[#E5DDD3] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
+                  >
+                    <option value="announcement">Announcement</option>
+                    <option value="press">Press Release</option>
+                    <option value="notice">Notice</option>
+                    <option value="achievement">Achievement</option>
+                    <option value="general">General</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#555] uppercase">Author / Office</label>
+                  <input
+                    type="text"
+                    value={author}
+                    onChange={(e) => setAuthor(e.target.value)}
+                    placeholder="Mahasabha Secretariat"
+                    className="mt-1 w-full rounded-lg border border-[#E5DDD3] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-semibold text-[#555] uppercase">Content</label>
+                <label className="block text-xs font-semibold text-[#555] uppercase">Short Summary / Excerpt</label>
+                <input
+                  type="text"
+                  value={excerpt}
+                  onChange={(e) => setExcerpt(e.target.value)}
+                  placeholder="1-2 sentence summary shown on news cards..."
+                  className="mt-1 w-full rounded-lg border border-[#E5DDD3] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#555] uppercase">Content (English)</label>
                 <textarea
                   required
-                  rows={4}
+                  rows={3}
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="Announcement text, details, guidelines..."
@@ -322,16 +397,35 @@ export default function AnnouncementsClient({
                 />
               </div>
 
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="ann-isPublished"
-                  checked={isPublished}
-                  onChange={(e) => setIsPublished(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#E5DDD3] text-[#8B1E1E] focus:ring-[#8B1E1E]"
+              <div>
+                <label className="block text-xs font-semibold text-[#555] uppercase">Content (Hindi / Optional)</label>
+                <textarea
+                  rows={3}
+                  value={contentHi}
+                  onChange={(e) => setContentHi(e.target.value)}
+                  placeholder="हिंदी विवरण..."
+                  className="mt-1 w-full rounded-lg border border-[#E5DDD3] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
                 />
-                <label htmlFor="ann-isPublished" className="text-xs font-semibold text-[#333]">
-                  Publish immediately to public website
+              </div>
+
+              <div className="flex flex-wrap items-center gap-5">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#333]">
+                  <input
+                    type="checkbox"
+                    checked={isPublished}
+                    onChange={(e) => setIsPublished(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#E5DDD3] text-[#8B1E1E] focus:ring-[#8B1E1E]"
+                  />
+                  Publish immediately
+                </label>
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#333]">
+                  <input
+                    type="checkbox"
+                    checked={featured}
+                    onChange={(e) => setFeatured(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#E5DDD3] text-[#8B1E1E] focus:ring-[#8B1E1E]"
+                  />
+                  Featured headline dispatch
                 </label>
               </div>
 
@@ -384,27 +478,81 @@ export default function AnnouncementsClient({
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#555] uppercase">Category</label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as AnnouncementCategory)}
+                    className="mt-1 w-full rounded-lg border border-[#E5DDD3] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
+                  >
+                    <option value="announcement">Announcement</option>
+                    <option value="press">Press Release</option>
+                    <option value="notice">Notice</option>
+                    <option value="achievement">Achievement</option>
+                    <option value="general">General</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#555] uppercase">Author / Office</label>
+                  <input
+                    type="text"
+                    value={author}
+                    onChange={(e) => setAuthor(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-[#E5DDD3] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-semibold text-[#555] uppercase">Content</label>
+                <label className="block text-xs font-semibold text-[#555] uppercase">Short Summary / Excerpt</label>
+                <input
+                  type="text"
+                  value={excerpt}
+                  onChange={(e) => setExcerpt(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#E5DDD3] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#555] uppercase">Content (English)</label>
                 <textarea
                   required
-                  rows={4}
+                  rows={3}
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[#E5DDD3] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="ann-edit-isPublished"
-                  checked={isPublished}
-                  onChange={(e) => setIsPublished(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#E5DDD3] text-[#8B1E1E] focus:ring-[#8B1E1E]"
+              <div>
+                <label className="block text-xs font-semibold text-[#555] uppercase">Content (Hindi)</label>
+                <textarea
+                  rows={3}
+                  value={contentHi}
+                  onChange={(e) => setContentHi(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#E5DDD3] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
                 />
-                <label htmlFor="ann-edit-isPublished" className="text-xs font-semibold text-[#333]">
+              </div>
+
+              <div className="flex flex-wrap items-center gap-5">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#333]">
+                  <input
+                    type="checkbox"
+                    checked={isPublished}
+                    onChange={(e) => setIsPublished(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#E5DDD3] text-[#8B1E1E] focus:ring-[#8B1E1E]"
+                  />
                   Published
+                </label>
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#333]">
+                  <input
+                    type="checkbox"
+                    checked={featured}
+                    onChange={(e) => setFeatured(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#E5DDD3] text-[#8B1E1E] focus:ring-[#8B1E1E]"
+                  />
+                  Featured headline dispatch
                 </label>
               </div>
 

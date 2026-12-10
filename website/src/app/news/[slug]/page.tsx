@@ -1,23 +1,48 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { Calendar, User, ArrowLeft, Share2, Tag } from "lucide-react";
+import { Calendar, User, ArrowLeft } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
-import { newsArticles } from "@/data/news";
+import {
+  newsArticles,
+  mapAnnouncementToArticle,
+  type NewsArticle,
+} from "@/data/news";
+import { getApiBaseUrl } from "@/services/api-client";
+import type { Announcement } from "@/services/announcement.service";
+
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams() {
-  return newsArticles.map((article) => ({
-    slug: article.slug,
-  }));
+async function fetchArticle(slug: string): Promise<NewsArticle | null> {
+  try {
+    const apiUrl = getApiBaseUrl();
+    const res = await fetch(
+      `${apiUrl}/api/announcements/${encodeURIComponent(slug)}`,
+      { cache: "no-store" }
+    );
+    if (res.ok) {
+      const json = await res.json();
+      const ann = (json?.data?.announcement || null) as Announcement | null;
+      if (ann) {
+        return mapAnnouncementToArticle(ann);
+      }
+    }
+  } catch {
+    // Fallback to static list if API is unreachable
+  }
+
+  return (
+    newsArticles.find((a) => a.slug === slug || String(a.id) === slug) || null
+  );
 }
 
 export default async function NewsDetailPage({ params }: Props) {
   const { slug } = await params;
-  const article = newsArticles.find((a) => a.slug === slug);
+  const article = await fetchArticle(slug);
 
   if (!article) {
     notFound();
@@ -118,7 +143,9 @@ export default async function NewsDetailPage({ params }: Props) {
             )}
 
             <div className="space-y-4 text-base text-muted-foreground">
-              <h3 className="text-lg font-bold text-foreground">Official Release Notes:</h3>
+              <h3 className="text-lg font-bold text-foreground">
+                Official Release Notes:
+              </h3>
               <p className="whitespace-pre-line leading-relaxed">
                 {article.content}
               </p>
@@ -127,7 +154,7 @@ export default async function NewsDetailPage({ params }: Props) {
 
           {/* Verified Official Notice Note */}
           <div className="mt-12 p-5 rounded-xl bg-card border border-border text-xs text-muted-foreground flex items-center justify-between">
-            <span>जारीकर्ता: {article.author} • आंजना जाट महासभा</span>
+            <span>जारीकर्ता: {article.author} • आँजणा जाट महासभा</span>
             <Link
               href="/contact"
               className="text-saffron font-bold hover:underline"

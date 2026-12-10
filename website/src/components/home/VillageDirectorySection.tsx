@@ -1,21 +1,72 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MapPin, Search, Building2, Compass, Layers, CheckCircle2, ChevronRight, X, Award } from "lucide-react";
 import SectionHeading from "@/components/shared/SectionHeading";
 import { aanjanaVillagesData, type VillageData } from "@/data/villages";
+import { DirectoryService, type DirectoryLocation } from "@/services/directory.service";
 import { useLanguage } from "@/context/LanguageContext";
+
+function groupDirectoryLocations(rows: DirectoryLocation[]): VillageData[] {
+  const groups = new Map<string, VillageData>();
+  for (const row of rows) {
+    const key = `${row.stateKey}::${row.districtEn.toLowerCase()}::${row.talukaEn.toLowerCase()}`;
+    let entry = groups.get(key);
+    if (!entry) {
+      entry = {
+        id: row.id,
+        stateKey: row.stateKey,
+        stateNameEn: row.stateNameEn,
+        stateNameHi: row.stateNameHi,
+        stateNameGu: row.stateNameGu || row.stateNameHi,
+        districtEn: row.districtEn,
+        districtHi: row.districtHi,
+        districtGu: row.districtGu || row.districtHi,
+        talukaEn: row.talukaEn,
+        talukaHi: row.talukaHi,
+        talukaGu: row.talukaGu || row.talukaHi,
+        villagesEn: [],
+        villagesHi: [],
+        villagesGu: [],
+        famousHub: row.famousHub || undefined,
+      };
+      groups.set(key, entry);
+    }
+    if (!entry.famousHub && row.famousHub) {
+      entry.famousHub = row.famousHub;
+    }
+    if (!entry.villagesEn.includes(row.villageEn)) {
+      entry.villagesEn.push(row.villageEn);
+      entry.villagesHi.push(row.villageHi || row.villageEn);
+      entry.villagesGu.push(row.villageGu || row.villageHi || row.villageEn);
+    }
+  }
+  return Array.from(groups.values());
+}
 
 export default function VillageDirectorySection() {
   const { language, t } = useLanguage();
   const [selectedState, setSelectedState] = useState<"all" | "gujarat" | "mp" | "rajasthan">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeModalData, setActiveModalData] = useState<VillageData | null>(null);
+  const [directoryData, setDirectoryData] = useState<VillageData[]>(aanjanaVillagesData);
+
+  useEffect(() => {
+    DirectoryService.getActiveVillages()
+      .then((rows) => {
+        if (rows && rows.length > 0) {
+          setDirectoryData(groupDirectoryLocations(rows));
+        }
+      })
+      .catch(() => {
+        // Keep static fallback if backend is unreachable
+      });
+  }, []);
 
   // Filtered dataset
   const filteredData = useMemo(() => {
-    return aanjanaVillagesData.filter((item) => {
+    return directoryData.filter((item) => {
       const stateMatch = selectedState === "all" || item.stateKey === selectedState;
       if (!searchQuery.trim()) return stateMatch;
       const q = searchQuery.toLowerCase().trim();
@@ -30,27 +81,27 @@ export default function VillageDirectorySection() {
 
       return stateMatch && (inState || inDistrict || inTaluka || inVillages);
     });
-  }, [selectedState, searchQuery]);
+  }, [directoryData, selectedState, searchQuery]);
 
   // Totals derived dynamically
   const directoryTotals = useMemo(() => {
-    const states = new Set(aanjanaVillagesData.map((item) => item.stateKey));
+    const states = new Set(directoryData.map((item) => item.stateKey));
     const districts = new Set(
-      aanjanaVillagesData.map((item) => `${item.stateKey}-${item.districtEn}`)
+      directoryData.map((item) => `${item.stateKey}-${item.districtEn}`)
     );
     const talukas = new Set(
-      aanjanaVillagesData.map(
+      directoryData.map(
         (item) => `${item.stateKey}-${item.districtEn}-${item.talukaEn}`
       )
     );
-    const villages = new Set(aanjanaVillagesData.flatMap((item) => item.villagesEn));
+    const villages = new Set(directoryData.flatMap((item) => item.villagesEn));
     return {
       states: states.size,
       districts: districts.size,
       talukas: talukas.size,
       villages: villages.size,
     };
-  }, []);
+  }, [directoryData]);
 
   const getStateName = (item: VillageData) => {
     if (language === "hi") return item.stateNameHi;

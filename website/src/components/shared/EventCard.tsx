@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { MapPin, Clock, ArrowRight } from "lucide-react";
 import type { Event } from "@/data/events";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface EventCardProps {
   event: Event;
@@ -11,9 +12,14 @@ interface EventCardProps {
 }
 
 export default function EventCard({ event, index }: EventCardProps) {
+  const { language } = useLanguage();
   const date = new Date(event.date);
-  const month = date.toLocaleString("en", { month: "short" }).toUpperCase();
-  const day = date.getDate();
+  const month = !isNaN(date.getTime())
+    ? date.toLocaleString("en", { month: "short" }).toUpperCase()
+    : "EVT";
+  const day = !isNaN(date.getTime()) ? date.getDate() : "•";
+  const displayTitle =
+    language === "hi" && event.titleHi ? event.titleHi : event.title;
 
   return (
     <motion.div
@@ -45,17 +51,19 @@ export default function EventCard({ event, index }: EventCardProps) {
         {/* Content */}
         <div className="p-5">
           <h3 className="text-base font-bold text-[#29211D] group-hover:text-[#B52A12] transition-colors mb-2 line-clamp-2">
-            {event.title}
+            {displayTitle}
           </h3>
           <p className="text-xs text-[#5C4E46] line-clamp-2 mb-4 leading-relaxed">
             {event.description}
           </p>
 
           <div className="space-y-1.5 text-xs text-[#5C4E46]">
-            <div className="flex items-center gap-2">
-              <Clock size={13} className="text-[#B52A12] shrink-0" />
-              <span>{event.time}</span>
-            </div>
+            {event.time && (
+              <div className="flex items-center gap-2">
+                <Clock size={13} className="text-[#B52A12] shrink-0" />
+                <span>{event.time}</span>
+              </div>
+            )}
             <div className="flex items-center gap-2">
               <MapPin size={13} className="text-[#B52A12] shrink-0" />
               <span className="line-clamp-1">{event.location}</span>
