@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import PublicShell from "@/components/layout/PublicShell";
 import { LanguageProvider } from "@/context/LanguageContext";
 
 export const metadata: Metadata = {
@@ -165,9 +164,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-[#FFF9EC] text-[#29211D] font-poppins antialiased selection:bg-[#B52A12]/15 selection:text-[#B52A12]">
         <LanguageProvider>
-          <Navbar />
-          <main className="flex-1" id="main-content">{children}</main>
-          <Footer />
+          <PublicShell>{children}</PublicShell>
         </LanguageProvider>
       </body>
     </html>

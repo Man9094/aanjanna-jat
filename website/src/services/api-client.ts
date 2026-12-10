@@ -3,8 +3,15 @@
  * Communicates with the independent /backend API.
  */
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:5000";
+export function getApiBaseUrl(): string {
+  if (typeof window === "undefined" && process.env.BACKEND_INTERNAL_URL) {
+    return process.env.BACKEND_INTERNAL_URL.replace(/\/$/, "");
+  }
+  return (
+    process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+    "http://localhost:5000"
+  );
+}
 
 export class ApiError extends Error {
   public statusCode: number;
@@ -27,8 +34,9 @@ export async function apiClient<T>(
   options: RequestOptions = {}
 ): Promise<T> {
   const { params, headers, ...customConfig } = options;
+  const baseUrl = getApiBaseUrl();
 
-  let url = `${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+  let url = `${baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
   if (params) {
     const searchParams = new URLSearchParams();
@@ -53,7 +61,7 @@ export async function apiClient<T>(
       ...defaultHeaders,
       ...(headers as Record<string, string>),
     },
-    credentials: "include", // Send & receive cookies cross-origin
+    credentials: "include",
   };
 
   const response = await fetch(url, config);
@@ -70,7 +78,9 @@ export async function apiClient<T>(
     const errorMessage =
       data?.error ||
       data?.message ||
-      (typeof data === "string" && data.length > 0 ? data : `Request failed with status ${response.status}`);
+      (typeof data === "string" && data.length > 0
+        ? data
+        : `Request failed with status ${response.status}`);
     throw new ApiError(errorMessage, response.status, data);
   }
 
