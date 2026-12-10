@@ -1,5 +1,4 @@
-import { cookies } from "next/headers";
-import { requireAdmin } from "@/services/admin-session";
+import { requireAdmin, fetchAdminBackend } from "@/services/admin-session";
 import {
   Users,
   UserCheck,
@@ -10,6 +9,10 @@ import {
   Calendar,
   ScrollText,
   ArrowRight,
+  IndianRupee,
+  GraduationCap,
+  Droplets,
+  MessageSquare,
 } from "lucide-react";
 import Link from "next/link";
 import AdminStatCard from "@/components/admin/AdminStatCard";
@@ -34,6 +37,10 @@ interface DashboardStatsData {
   totalVillages: number;
   totalEvents: number;
   totalAnnouncements: number;
+  unreadContacts: number;
+  pendingBloodDonors: number;
+  pendingScholarships: number;
+  pendingUpiSubmissions: number;
   recentAuditLogs: Array<{
     id: string;
     action: string;
@@ -65,11 +72,6 @@ const auditActionLabels: Record<string, { label: string; color: string }> = {
 export default async function AdminDashboard() {
   const admin = await requireAdmin("VIEWER");
 
-  const cookieStore = await cookies();
-  const sessionToken = cookieStore.get("admin_session")?.value;
-  const apiUrl =
-    process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:5000";
-
   let stats: DashboardStatsData = {
     totalMembers: 0,
     pendingMembers: 0,
@@ -81,24 +83,18 @@ export default async function AdminDashboard() {
     totalVillages: 0,
     totalEvents: 0,
     totalAnnouncements: 0,
+    unreadContacts: 0,
+    pendingBloodDonors: 0,
+    pendingScholarships: 0,
+    pendingUpiSubmissions: 0,
     recentAuditLogs: [],
   };
 
-  try {
-    const res = await fetch(`${apiUrl}/api/admin/stats`, {
-      headers: {
-        Cookie: `admin_session=${sessionToken}`,
-        Authorization: `Bearer ${sessionToken}`,
-      },
-      cache: "no-store",
-    });
-
-    if (res.ok) {
-      const json = await res.json();
-      stats = { ...stats, ...(json.data || {}) };
-    }
-  } catch (err) {
-    console.error("Failed to fetch dashboard stats from backend:", err);
+  const remoteStats = await fetchAdminBackend<Partial<DashboardStatsData>>(
+    "/api/admin/stats"
+  );
+  if (remoteStats) {
+    stats = { ...stats, ...remoteStats };
   }
 
   const {
@@ -111,6 +107,10 @@ export default async function AdminDashboard() {
     totalGotras,
     totalVillages,
     totalEvents,
+    unreadContacts,
+    pendingBloodDonors,
+    pendingScholarships,
+    pendingUpiSubmissions,
     recentAuditLogs,
   } = stats;
 
@@ -199,6 +199,42 @@ export default async function AdminDashboard() {
           colorClass="bg-[#B52A12]"
           iconColorClass="text-[#D9A52B]"
           subtext="Scheduled events"
+        />
+        <AdminStatCard
+          label="Pending UPI UTRs"
+          labelHi="लंबित यूपीआई दान"
+          value={pendingUpiSubmissions}
+          icon={IndianRupee}
+          colorClass="bg-amber-700"
+          iconColorClass="text-amber-100"
+          subtext="Donations to verify"
+        />
+        <AdminStatCard
+          label="Scholarship Apps"
+          labelHi="लंबित छात्रवृत्ति"
+          value={pendingScholarships}
+          icon={GraduationCap}
+          colorClass="bg-indigo-700"
+          iconColorClass="text-indigo-100"
+          subtext="Awaiting review"
+        />
+        <AdminStatCard
+          label="Pending Blood Donors"
+          labelHi="लंबित रक्तदाता"
+          value={pendingBloodDonors}
+          icon={Droplets}
+          colorClass="bg-rose-700"
+          iconColorClass="text-rose-100"
+          subtext="Awaiting approval"
+        />
+        <AdminStatCard
+          label="Unread Inquiries"
+          labelHi="अपठित संदेश"
+          value={unreadContacts}
+          icon={MessageSquare}
+          colorClass="bg-slate-700"
+          iconColorClass="text-slate-100"
+          subtext="Helpdesk messages"
         />
       </div>
 

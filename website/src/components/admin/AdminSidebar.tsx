@@ -17,6 +17,12 @@ import {
   X,
   Shield,
   IndianRupee,
+  GraduationCap,
+  Droplets,
+  Images,
+  Award,
+  MessageSquare,
+  Bell,
 } from "lucide-react";
 import type { AdminRole } from "@/services/admin-session";
 import { AdminAuthService } from "@/services/admin-auth.service";
@@ -32,10 +38,16 @@ const navItems: NavItem[] = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard, minRole: "VIEWER" },
   { label: "Members", href: "/admin/members", icon: Users, minRole: "VIEWER" },
   { label: "Donations", href: "/admin/donations", icon: IndianRupee, minRole: "VIEWER" },
+  { label: "Scholarships", href: "/admin/scholarships", icon: GraduationCap, minRole: "VIEWER" },
+  { label: "Blood Donors", href: "/admin/blood-donors", icon: Droplets, minRole: "VIEWER" },
   { label: "Gotras", href: "/admin/gotras", icon: Compass, minRole: "VIEWER" },
   { label: "Directory", href: "/admin/directory", icon: FolderTree, minRole: "VIEWER" },
+  { label: "Leadership", href: "/admin/leaders", icon: Award, minRole: "VIEWER" },
   { label: "Events", href: "/admin/events", icon: Calendar, minRole: "EDITOR" },
   { label: "Announcements", href: "/admin/announcements", icon: Megaphone, minRole: "EDITOR" },
+  { label: "Gallery", href: "/admin/gallery", icon: Images, minRole: "VIEWER" },
+  { label: "Inquiries", href: "/admin/contacts", icon: MessageSquare, minRole: "VIEWER" },
+  { label: "Waitlists", href: "/admin/subscriptions", icon: Bell, minRole: "VIEWER" },
   { label: "Audit Logs", href: "/admin/audit-logs", icon: ScrollText, minRole: "SUPER_ADMIN" },
   { label: "Settings", href: "/admin/settings", icon: Settings, minRole: "SUPER_ADMIN" },
 ];
