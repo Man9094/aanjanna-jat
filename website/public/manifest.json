@@ -1,17 +1,17 @@
 {
   "name": "Anjana Jat Mahasabha",
   "short_name": "AJM",
-  "description": "Official community organization website of Anjana Jat Mahasabha",
+  "description": "Official trilingual community portal of Anjana Jat Mahasabha (आँजणा जाट महासभा / આંજણા જાટ મહાસભા)",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#8B1E1E",
+  "background_color": "#FFF9EC",
+  "theme_color": "#B52A12",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/favicon.ico",
-      "sizes": "64x64",
-      "type": "image/x-icon"
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
     }
   ],
   "categories": ["community", "social", "education"]

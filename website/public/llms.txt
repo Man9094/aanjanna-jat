@@ -1,0 +1,20 @@
+# Anjana Jat Mahasabha (आँजणा जाट महासभा / આંજણા જાટ મહાસભા)
+
+> Official all-India digital portal of Anjana Jat Mahasabha serving the Anjana Chaudhary / Anjana Jat community across Rajasthan, Gujarat, and Madhya Pradesh in Hindi, Gujarati, and English.
+
+## Core Community Portals
+- [Home](https://aanjanajatmahasabha.org/): Overview, mission, live village & gotra directory, upcoming conventions, and official gazette dispatches.
+- [About & Constitution](https://aanjanajatmahasabha.org/about): Organizational history, vision, and values.
+- [Mission](https://aanjanajatmahasabha.org/mission): Core pillars of unity, education, agrarian dignity, and social welfare.
+- [History & Heritage](https://aanjanajatmahasabha.org/history): Arbuda Devi heritage, historic lineage, and cultural roots.
+- [Leadership](https://aanjanajatmahasabha.org/leadership): National committee, youth wing, women wing, and state representatives.
+- [State Executive Members](https://aanjanajatmahasabha.org/community-members): State executive councils across Rajasthan, Gujarat, and Madhya Pradesh.
+- [Village & Gotra Directory](https://aanjanajatmahasabha.org/villages): Verified State -> District -> Tehsil -> Village hierarchy and 259+ Gotra registry.
+- [Digital Membership Badge](https://aanjanajatmahasabha.org/membership): Official 300 DPI QR-verifiable vertical membership identity badge registration.
+- [Verify Membership ID](https://aanjanajatmahasabha.org/verify): Real-time verification of official `AJM-YYYY-XXXX` membership cards.
+- [Scholarships](https://aanjanajatmahasabha.org/scholarship): Educational scholarships for Class 10, Class 12, Graduate, Professional, Ph.D., and Girls Higher Education.
+- [Blood Donation Network](https://aanjanajatmahasabha.org/blood-donation): Emergency blood donor search and volunteer donor registration.
+- [Community Donations](https://aanjanajatmahasabha.org/donation): Transparent welfare fund contributions via Razorpay and verified UPI UTR transfers.
+- [Events](https://aanjanajatmahasabha.org/events): Conventions, youth sports meets, seminars, and cultural gatherings.
+- [News & Press Dispatches](https://aanjanajatmahasabha.org/news): Official bulletins, notices, and achievements.
+- [Contact Secretariat](https://aanjanajatmahasabha.org/contact): Central Mahasabha office helpdesk.
