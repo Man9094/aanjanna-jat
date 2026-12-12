@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { GalleryService } from "./gallery.service";
-import { sendSuccess } from "../../shared/utils/response";
+import { sendSuccess, sendPublicSuccess } from "../../shared/utils/response";
 
 export class GalleryController {
   static async listPublic(req: Request, res: Response, next: NextFunction) {
@@ -9,7 +9,7 @@ export class GalleryController {
         ? String(req.query.category)
         : undefined;
       const result = await GalleryService.listPublic(category);
-      return sendSuccess(res, result);
+      return sendPublicSuccess(res, result, 15, 60);
     } catch (err) {
       next(err);
     }

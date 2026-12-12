@@ -1,6 +1,7 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
+import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
 
 export interface CreateMemberInput {
   name: string;
@@ -51,6 +52,8 @@ export class MemberService {
       },
     });
 
+    invalidateCacheTags("members", "stats");
+
     return {
       id: member.id,
       memberId: member.memberId,
@@ -70,51 +73,61 @@ export class MemberService {
     const page = Math.max(1, query.page || 1);
     const limit = Math.max(1, Math.min(100, query.limit || 20));
     const skip = (page - 1) * limit;
+    const statusKey =
+      query.status && ["PENDING", "APPROVED", "REJECTED"].includes(query.status)
+        ? query.status
+        : "";
+    const searchKey = query.search?.trim() || "";
+    const cacheKey = `members:list:${statusKey}:${searchKey.toLowerCase()}:${page}:${limit}`;
 
-    const where: Record<string, unknown> = {};
+    return cachedQuery(cacheKey, ["members"], 30_000, async () => {
+      const where: Record<string, unknown> = {};
 
-    if (
-      query.status &&
-      ["PENDING", "APPROVED", "REJECTED"].includes(query.status)
-    ) {
-      where.status = query.status;
-    }
+      if (statusKey) {
+        where.status = statusKey;
+      }
 
-    if (query.search && query.search.trim().length > 0) {
-      const term = query.search.trim();
-      where.OR = [
-        { name: { contains: term, mode: "insensitive" } },
-        { memberId: { contains: term, mode: "insensitive" } },
-        { gotra: { contains: term, mode: "insensitive" } },
-        { village: { contains: term, mode: "insensitive" } },
-        { district: { contains: term, mode: "insensitive" } },
-        { contact: { contains: term } },
-      ];
-    }
+      if (searchKey.length > 0) {
+        where.OR = [
+          { name: { contains: searchKey, mode: "insensitive" } },
+          { memberId: { contains: searchKey, mode: "insensitive" } },
+          { gotra: { contains: searchKey, mode: "insensitive" } },
+          { village: { contains: searchKey, mode: "insensitive" } },
+          { district: { contains: searchKey, mode: "insensitive" } },
+          { contact: { contains: searchKey } },
+        ];
+      }
 
-    const [members, total] = await Promise.all([
-      prisma.member.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-      }),
-      prisma.member.count({ where }),
-    ]);
+      const [members, total] = await Promise.all([
+        prisma.member.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          skip,
+          take: limit,
+        }),
+        prisma.member.count({ where }),
+      ]);
 
-    return {
-      members,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    };
+      return {
+        members,
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      };
+    });
   }
 
   static async getMemberById(id: string) {
-    const member = await prisma.member.findUnique({
-      where: { id },
-    });
+    const member = await cachedQuery(
+      `members:detail:${id}`,
+      ["members"],
+      30_000,
+      () =>
+        prisma.member.findUnique({
+          where: { id },
+        })
+    );
 
     if (!member) {
       throw new AppError("Member record not found.", 404);
@@ -175,6 +188,8 @@ export class MemberService {
       },
     });
 
+    invalidateCacheTags("members", "stats");
+
     await AuditService.log({
       action: "MEMBER_UPDATED",
       targetType: "MEMBER",
@@ -196,6 +211,7 @@ export class MemberService {
     }
 
     await prisma.member.delete({ where: { id } });
+    invalidateCacheTags("members", "stats");
 
     await AuditService.log({
       action: "MEMBER_DELETED",
@@ -234,6 +250,8 @@ export class MemberService {
         reviewNote: note?.trim() || null,
       },
     });
+
+    invalidateCacheTags("members", "stats");
 
     await AuditService.log({
       action: "MEMBER_APPROVED",
@@ -274,6 +292,8 @@ export class MemberService {
       },
     });
 
+    invalidateCacheTags("members", "stats");
+
     await AuditService.log({
       action: "MEMBER_REJECTED",
       targetType: "MEMBER",
@@ -290,23 +310,29 @@ export class MemberService {
   }
 
   static async verifyOfficialCard(memberId: string) {
-    const member = await prisma.member.findUnique({
-      where: { memberId },
-      select: {
-        memberId: true,
-        name: true,
-        fatherOrSpouse: true,
-        gotra: true,
-        designation: true,
-        village: true,
-        district: true,
-        state: true,
-        photoUrl: true,
-        status: true,
-        reviewedAt: true,
-        createdAt: true,
-      },
-    });
+    const member = await cachedQuery(
+      `members:verify:${memberId}`,
+      ["members"],
+      30_000,
+      () =>
+        prisma.member.findUnique({
+          where: { memberId },
+          select: {
+            memberId: true,
+            name: true,
+            fatherOrSpouse: true,
+            gotra: true,
+            designation: true,
+            village: true,
+            district: true,
+            state: true,
+            photoUrl: true,
+            status: true,
+            reviewedAt: true,
+            createdAt: true,
+          },
+        })
+    );
 
     if (!member || member.status !== "APPROVED") {
       throw new AppError("Invalid or unverified membership card.", 404);

@@ -1,39 +1,54 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
+import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
 
 export class LeaderService {
   static async listPublicLeaders(category?: string) {
-    return prisma.leader.findMany({
-      where: {
-        isActive: true,
-        ...(category && category !== "all" ? { category } : {}),
-      },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    });
+    return cachedQuery(
+      `leaders:public:${category || "all"}`,
+      ["leaders"],
+      60_000,
+      () =>
+        prisma.leader.findMany({
+          where: {
+            isActive: true,
+            ...(category && category !== "all" ? { category } : {}),
+          },
+          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        })
+    );
   }
 
   static async listPublicExecutives(state?: string) {
-    return prisma.executiveMember.findMany({
-      where: {
-        isActive: true,
-        ...(state && state !== "all" ? { state } : {}),
-      },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    });
+    return cachedQuery(
+      `leaders:exec:${state || "all"}`,
+      ["leaders"],
+      60_000,
+      () =>
+        prisma.executiveMember.findMany({
+          where: {
+            isActive: true,
+            ...(state && state !== "all" ? { state } : {}),
+          },
+          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        })
+    );
   }
 
   static async adminListAll() {
-    const [leaders, executiveMembers] = await Promise.all([
-      prisma.leader.findMany({
-        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-      }),
-      prisma.executiveMember.findMany({
-        orderBy: [{ state: "asc" }, { sortOrder: "asc" }],
-      }),
-    ]);
+    return cachedQuery("leaders:admin", ["leaders"], 60_000, async () => {
+      const [leaders, executiveMembers] = await Promise.all([
+        prisma.leader.findMany({
+          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        }),
+        prisma.executiveMember.findMany({
+          orderBy: [{ state: "asc" }, { sortOrder: "asc" }],
+        }),
+      ]);
 
-    return { leaders, executiveMembers };
+      return { leaders, executiveMembers };
+    });
   }
 
   static async createLeader(data: any, adminId: string) {
@@ -59,6 +74,8 @@ export class LeaderService {
         isActive: data.isActive ?? true,
       },
     });
+
+    invalidateCacheTags("leaders", "stats");
 
     await AuditService.log({
       action: "LEADER_CREATED",
@@ -125,6 +142,8 @@ export class LeaderService {
       },
     });
 
+    invalidateCacheTags("leaders", "stats");
+
     await AuditService.log({
       action: "LEADER_UPDATED",
       targetType: "LEADER",
@@ -143,6 +162,7 @@ export class LeaderService {
     }
 
     await prisma.leader.delete({ where: { id } });
+    invalidateCacheTags("leaders", "stats");
 
     await AuditService.log({
       action: "LEADER_DELETED",
@@ -172,6 +192,8 @@ export class LeaderService {
         isActive: data.isActive ?? true,
       },
     });
+
+    invalidateCacheTags("leaders", "stats");
 
     await AuditService.log({
       action: "EXECUTIVE_MEMBER_CREATED",
@@ -222,6 +244,8 @@ export class LeaderService {
       },
     });
 
+    invalidateCacheTags("leaders", "stats");
+
     await AuditService.log({
       action: "EXECUTIVE_MEMBER_UPDATED",
       targetType: "EXECUTIVE_MEMBER",
@@ -240,6 +264,7 @@ export class LeaderService {
     }
 
     await prisma.executiveMember.delete({ where: { id } });
+    invalidateCacheTags("leaders", "stats");
 
     await AuditService.log({
       action: "EXECUTIVE_MEMBER_DELETED",

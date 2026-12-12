@@ -1,6 +1,7 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
+import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
 
 export class ContactService {
   static async submitMessage(
@@ -13,7 +14,7 @@ export class ContactService {
     },
     ipAddress?: string
   ) {
-    return prisma.contactMessage.create({
+    const created = await prisma.contactMessage.create({
       data: {
         name: data.name.trim(),
         phone: data.phone.trim(),
@@ -24,6 +25,8 @@ export class ContactService {
         ipAddress: ipAddress || null,
       },
     });
+    invalidateCacheTags("contacts", "stats");
+    return created;
   }
 
   static async adminList(options: {
@@ -35,45 +38,49 @@ export class ContactService {
     const page = Math.max(1, options.page || 1);
     const limit = Math.max(1, Math.min(100, options.limit || 25));
     const skip = (page - 1) * limit;
+    const statusKey =
+      options.status && ["UNREAD", "READ", "RESOLVED"].includes(options.status)
+        ? options.status
+        : "";
+    const searchKey = options.search?.trim() || "";
+    const cacheKey = `contacts:admin:${statusKey}:${searchKey.toLowerCase()}:${page}:${limit}`;
 
-    const where: Record<string, unknown> = {};
-    if (
-      options.status &&
-      ["UNREAD", "READ", "RESOLVED"].includes(options.status)
-    ) {
-      where.status = options.status;
-    }
+    return cachedQuery(cacheKey, ["contacts"], 30_000, async () => {
+      const where: Record<string, unknown> = {};
+      if (statusKey) {
+        where.status = statusKey;
+      }
 
-    if (options.search && options.search.trim().length > 0) {
-      const term = options.search.trim();
-      where.OR = [
-        { name: { contains: term, mode: "insensitive" } },
-        { phone: { contains: term } },
-        { email: { contains: term, mode: "insensitive" } },
-        { subject: { contains: term, mode: "insensitive" } },
-        { message: { contains: term, mode: "insensitive" } },
-      ];
-    }
+      if (searchKey.length > 0) {
+        where.OR = [
+          { name: { contains: searchKey, mode: "insensitive" } },
+          { phone: { contains: searchKey } },
+          { email: { contains: searchKey, mode: "insensitive" } },
+          { subject: { contains: searchKey, mode: "insensitive" } },
+          { message: { contains: searchKey, mode: "insensitive" } },
+        ];
+      }
 
-    const [messages, total, unreadCount] = await Promise.all([
-      prisma.contactMessage.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-      }),
-      prisma.contactMessage.count({ where }),
-      prisma.contactMessage.count({ where: { status: "UNREAD" } }),
-    ]);
+      const [messages, total, unreadCount] = await Promise.all([
+        prisma.contactMessage.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          skip,
+          take: limit,
+        }),
+        prisma.contactMessage.count({ where }),
+        prisma.contactMessage.count({ where: { status: "UNREAD" } }),
+      ]);
 
-    return {
-      messages,
-      total,
-      unreadCount,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    };
+      return {
+        messages,
+        total,
+        unreadCount,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      };
+    });
   }
 
   static async updateStatus(
@@ -98,6 +105,8 @@ export class ContactService {
       },
     });
 
+    invalidateCacheTags("contacts", "stats");
+
     await AuditService.log({
       action: "CONTACT_STATUS_UPDATED",
       targetType: "CONTACT_MESSAGE",
@@ -116,6 +125,7 @@ export class ContactService {
     }
 
     await prisma.contactMessage.delete({ where: { id } });
+    invalidateCacheTags("contacts", "stats");
 
     await AuditService.log({
       action: "CONTACT_DELETED",

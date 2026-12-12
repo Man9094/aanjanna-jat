@@ -4,6 +4,7 @@ import { prisma } from "../../config/database";
 import { env } from "../../config/env";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
+import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
 
 function safeCompareHex(expectedHex: string, actualHex: string): boolean {
   try {
@@ -56,6 +57,7 @@ export class PaymentService {
           status: "PENDING",
         },
       });
+      invalidateCacheTags("payments", "stats");
 
       return {
         success: true,
@@ -97,6 +99,7 @@ export class PaymentService {
         status: "PENDING",
       },
     });
+    invalidateCacheTags("payments", "stats");
 
     return {
       success: true,
@@ -145,6 +148,7 @@ export class PaymentService {
           razorpaySignature: razorpay_signature || "demo_signature",
         },
       });
+      invalidateCacheTags("payments", "stats");
 
       return {
         success: true,
@@ -171,6 +175,7 @@ export class PaymentService {
         where: { orderId: razorpay_order_id },
         data: { status: "FAILED" },
       });
+      invalidateCacheTags("payments", "stats");
       throw new AppError("Invalid payment signature. Verification failed.", 400);
     }
 
@@ -182,6 +187,7 @@ export class PaymentService {
         razorpaySignature: razorpay_signature,
       },
     });
+    invalidateCacheTags("payments", "stats");
 
     return {
       success: true,
@@ -194,17 +200,19 @@ export class PaymentService {
   }
 
   static async listDonationOrders() {
-    const orders = await prisma.donationOrder.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 200,
-    });
+    return cachedQuery("payments:orders", ["payments"], 30_000, async () => {
+      const orders = await prisma.donationOrder.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 200,
+      });
 
-    return {
-      total: orders.length,
-      successful: orders.filter((o) => o.status === "SUCCESS").length,
-      pending: orders.filter((o) => o.status === "PENDING").length,
-      orders,
-    };
+      return {
+        total: orders.length,
+        successful: orders.filter((o) => o.status === "SUCCESS").length,
+        pending: orders.filter((o) => o.status === "PENDING").length,
+        orders,
+      };
+    });
   }
 
   static async submitUpi(
@@ -243,6 +251,7 @@ export class PaymentService {
         ipAddress: ipAddress || null,
       },
     });
+    invalidateCacheTags("payments", "stats");
 
     return {
       success: true,
@@ -258,17 +267,20 @@ export class PaymentService {
   }
 
   static async listUpiSubmissions() {
-    const submissions = await prisma.upiSubmission.findMany({
-      orderBy: { submittedAt: "desc" },
-    });
+    return cachedQuery("payments:upi", ["payments"], 30_000, async () => {
+      const submissions = await prisma.upiSubmission.findMany({
+        orderBy: { submittedAt: "desc" },
+        take: 200,
+      });
 
-    return {
-      total: submissions.length,
-      pending: submissions.filter((s) => s.status === "PENDING_ADMIN_REVIEW")
-        .length,
-      verified: submissions.filter((s) => s.status === "VERIFIED").length,
-      submissions,
-    };
+      return {
+        total: submissions.length,
+        pending: submissions.filter((s) => s.status === "PENDING_ADMIN_REVIEW")
+          .length,
+        verified: submissions.filter((s) => s.status === "VERIFIED").length,
+        submissions,
+      };
+    });
   }
 
   static async reviewUpiSubmission(
@@ -293,6 +305,8 @@ export class PaymentService {
         reviewNote: note?.trim() || null,
       },
     });
+
+    invalidateCacheTags("payments", "stats");
 
     await AuditService.log({
       action: `UPI_${status}`,
@@ -350,11 +364,13 @@ export class PaymentService {
               : {}),
           },
         });
+        invalidateCacheTags("payments", "stats");
       } else if (eventName === "payment.failed") {
         await prisma.donationOrder.updateMany({
           where: { orderId, status: "PENDING" },
           data: { status: "FAILED" },
         });
+        invalidateCacheTags("payments", "stats");
       }
     }
 

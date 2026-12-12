@@ -1,6 +1,7 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
+import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
 
 export class SubscriptionService {
   static async subscribe(data: {
@@ -33,20 +34,28 @@ export class SubscriptionService {
       },
     });
 
+    invalidateCacheTags("subscriptions", "stats");
     return record;
   }
 
   static async adminList(source?: string) {
-    const where = source && source !== "all" ? { source } : undefined;
-    const subscriptions = await prisma.subscription.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-    });
+    return cachedQuery(
+      `subscriptions:admin:${source || "all"}`,
+      ["subscriptions"],
+      30_000,
+      async () => {
+        const where = source && source !== "all" ? { source } : undefined;
+        const subscriptions = await prisma.subscription.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+        });
 
-    return {
-      subscriptions,
-      total: subscriptions.length,
-    };
+        return {
+          subscriptions,
+          total: subscriptions.length,
+        };
+      }
+    );
   }
 
   static async deleteSubscription(id: string, adminId: string) {
@@ -56,6 +65,7 @@ export class SubscriptionService {
     }
 
     await prisma.subscription.delete({ where: { id } });
+    invalidateCacheTags("subscriptions", "stats");
 
     await AuditService.log({
       action: "SUBSCRIPTION_DELETED",

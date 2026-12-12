@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { AnnouncementService } from "./announcement.service";
-import { sendSuccess } from "../../shared/utils/response";
+import { sendSuccess, sendPublicSuccess } from "../../shared/utils/response";
 
 export class AnnouncementController {
   static async listPublished(req: Request, res: Response, next: NextFunction) {
@@ -9,7 +9,7 @@ export class AnnouncementController {
         ? String(req.query.category)
         : undefined;
       const announcements = await AnnouncementService.listPublished(category);
-      return sendSuccess(res, { announcements, count: announcements.length });
+      return sendPublicSuccess(res, { announcements, count: announcements.length }, 15, 60);
     } catch (err) {
       next(err);
     }
@@ -24,7 +24,7 @@ export class AnnouncementController {
       const announcement = await AnnouncementService.getPublishedByIdOrSlug(
         req.params.idOrSlug
       );
-      return sendSuccess(res, { announcement });
+      return sendPublicSuccess(res, { announcement }, 15, 60);
     } catch (err) {
       next(err);
     }

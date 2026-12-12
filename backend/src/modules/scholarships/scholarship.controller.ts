@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { ScholarshipService } from "./scholarship.service";
-import { sendSuccess } from "../../shared/utils/response";
+import { sendSuccess, sendPublicSuccess } from "../../shared/utils/response";
 
 export class ScholarshipController {
   static async listPublicPrograms(
@@ -10,7 +10,7 @@ export class ScholarshipController {
   ) {
     try {
       const programs = await ScholarshipService.listActivePrograms();
-      return sendSuccess(res, { programs, count: programs.length });
+      return sendPublicSuccess(res, { programs, count: programs.length }, 30, 120);
     } catch (err) {
       next(err);
     }

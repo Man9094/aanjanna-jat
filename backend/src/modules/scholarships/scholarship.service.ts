@@ -1,6 +1,7 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
+import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
 
 export class ScholarshipService {
   private static async generateApplicationNo(): Promise<string> {
@@ -17,16 +18,20 @@ export class ScholarshipService {
   }
 
   static async listActivePrograms() {
-    return prisma.scholarshipProgram.findMany({
-      where: { isActive: true },
-      orderBy: { createdAt: "asc" },
-    });
+    return cachedQuery("scholarships:programs:public", ["scholarships"], 120_000, () =>
+      prisma.scholarshipProgram.findMany({
+        where: { isActive: true },
+        orderBy: { createdAt: "asc" },
+      })
+    );
   }
 
   static async adminListPrograms() {
-    return prisma.scholarshipProgram.findMany({
-      orderBy: { createdAt: "asc" },
-    });
+    return cachedQuery("scholarships:programs:admin", ["scholarships"], 60_000, () =>
+      prisma.scholarshipProgram.findMany({
+        orderBy: { createdAt: "asc" },
+      })
+    );
   }
 
   static async createProgram(data: any, adminId: string) {
@@ -60,6 +65,8 @@ export class ScholarshipService {
         isActive: data.isActive ?? true,
       },
     });
+
+    invalidateCacheTags("scholarships", "stats");
 
     await AuditService.log({
       action: "SCHOLARSHIP_PROGRAM_CREATED",
@@ -108,6 +115,8 @@ export class ScholarshipService {
       },
     });
 
+    invalidateCacheTags("scholarships", "stats");
+
     await AuditService.log({
       action: "SCHOLARSHIP_PROGRAM_UPDATED",
       targetType: "SCHOLARSHIP_PROGRAM",
@@ -128,6 +137,7 @@ export class ScholarshipService {
     }
 
     await prisma.scholarshipProgram.delete({ where: { id } });
+    invalidateCacheTags("scholarships", "stats");
 
     await AuditService.log({
       action: "SCHOLARSHIP_PROGRAM_DELETED",
@@ -166,6 +176,8 @@ export class ScholarshipService {
       },
     });
 
+    invalidateCacheTags("scholarships", "stats");
+
     return {
       id: application.id,
       applicationNo: application.applicationNo,
@@ -184,44 +196,48 @@ export class ScholarshipService {
     const page = Math.max(1, options.page || 1);
     const limit = Math.max(1, Math.min(100, options.limit || 25));
     const skip = (page - 1) * limit;
+    const statusKey =
+      options.status && ["PENDING", "APPROVED", "REJECTED"].includes(options.status)
+        ? options.status
+        : "";
+    const searchKey = options.search?.trim() || "";
+    const cacheKey = `scholarships:apps:${statusKey}:${searchKey.toLowerCase()}:${page}:${limit}`;
 
-    const where: Record<string, unknown> = {};
-    if (
-      options.status &&
-      ["PENDING", "APPROVED", "REJECTED"].includes(options.status)
-    ) {
-      where.status = options.status;
-    }
+    return cachedQuery(cacheKey, ["scholarships"], 30_000, async () => {
+      const where: Record<string, unknown> = {};
+      if (statusKey) {
+        where.status = statusKey;
+      }
 
-    if (options.search && options.search.trim()) {
-      const q = options.search.trim();
-      where.OR = [
-        { studentName: { contains: q, mode: "insensitive" } },
-        { applicationNo: { contains: q, mode: "insensitive" } },
-        { gotra: { contains: q, mode: "insensitive" } },
-        { village: { contains: q, mode: "insensitive" } },
-        { institution: { contains: q, mode: "insensitive" } },
-        { contact: { contains: q } },
-      ];
-    }
+      if (searchKey) {
+        where.OR = [
+          { studentName: { contains: searchKey, mode: "insensitive" } },
+          { applicationNo: { contains: searchKey, mode: "insensitive" } },
+          { gotra: { contains: searchKey, mode: "insensitive" } },
+          { village: { contains: searchKey, mode: "insensitive" } },
+          { institution: { contains: searchKey, mode: "insensitive" } },
+          { contact: { contains: searchKey } },
+        ];
+      }
 
-    const [applications, total] = await Promise.all([
-      prisma.scholarshipApplication.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-      }),
-      prisma.scholarshipApplication.count({ where }),
-    ]);
+      const [applications, total] = await Promise.all([
+        prisma.scholarshipApplication.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          skip,
+          take: limit,
+        }),
+        prisma.scholarshipApplication.count({ where }),
+      ]);
 
-    return {
-      applications,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    };
+      return {
+        applications,
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      };
+    });
   }
 
   static async reviewApplication(
@@ -253,6 +269,8 @@ export class ScholarshipService {
         reviewedAt: new Date(),
       },
     });
+
+    invalidateCacheTags("scholarships", "stats");
 
     await AuditService.log({
       action: `SCHOLARSHIP_APPLICATION_${status}`,

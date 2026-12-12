@@ -1,4 +1,5 @@
 import { prisma } from "../../config/database";
+import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
 
 export interface CreateAuditLogParams {
   action: string;
@@ -32,7 +33,7 @@ export class AuditService {
       }
     }
 
-    return prisma.auditLog.create({
+    const entry = await prisma.auditLog.create({
       data: {
         action: params.action,
         targetType: params.targetType,
@@ -41,29 +42,39 @@ export class AuditService {
         metadata: cleanMetadata ? JSON.stringify(cleanMetadata) : null,
       },
     });
+
+    invalidateCacheTags("audit", "stats");
+    return entry;
   }
 
   static async getLogs(limit = 100, page = 1) {
     const skip = (page - 1) * limit;
 
-    const [logs, total] = await Promise.all([
-      prisma.auditLog.findMany({
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-        include: {
-          admin: {
-            select: {
-              name: true,
-              email: true,
-              role: true,
+    return cachedQuery(
+      `audit:logs:${page}:${limit}`,
+      ["audit"],
+      30_000,
+      async () => {
+        const [logs, total] = await Promise.all([
+          prisma.auditLog.findMany({
+            orderBy: { createdAt: "desc" },
+            skip,
+            take: limit,
+            include: {
+              admin: {
+                select: {
+                  name: true,
+                  email: true,
+                  role: true,
+                },
+              },
             },
-          },
-        },
-      }),
-      prisma.auditLog.count(),
-    ]);
+          }),
+          prisma.auditLog.count(),
+        ]);
 
-    return { logs, total, page, limit, totalPages: Math.ceil(total / limit) };
+        return { logs, total, page, limit, totalPages: Math.ceil(total / limit) };
+      }
+    );
   }
 }

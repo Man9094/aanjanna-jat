@@ -1,13 +1,16 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
+import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
 
 export class DirectoryService {
   static async getActiveVillages() {
-    return prisma.directoryLocation.findMany({
-      where: { isActive: true },
-      orderBy: [{ stateKey: "asc" }, { districtEn: "asc" }, { villageEn: "asc" }],
-    });
+    return cachedQuery("directory:public", ["directory"], 120_000, () =>
+      prisma.directoryLocation.findMany({
+        where: { isActive: true },
+        orderBy: [{ stateKey: "asc" }, { districtEn: "asc" }, { villageEn: "asc" }],
+      })
+    );
   }
 
   static async adminList(options: {
@@ -19,39 +22,42 @@ export class DirectoryService {
     const page = options.page || 1;
     const limit = options.limit || 50;
     const skip = (page - 1) * limit;
+    const cacheKey = `directory:admin:${options.stateKey || ""}:${options.search?.trim().toLowerCase() || ""}:${page}:${limit}`;
 
-    const where: any = {};
-    if (options.stateKey) {
-      where.stateKey = options.stateKey;
-    }
-    if (options.search) {
-      where.OR = [
-        { villageEn: { contains: options.search, mode: "insensitive" } },
-        { villageHi: { contains: options.search } },
-        { districtEn: { contains: options.search, mode: "insensitive" } },
-        { districtHi: { contains: options.search } },
-        { talukaEn: { contains: options.search, mode: "insensitive" } },
-        { talukaHi: { contains: options.search } },
-      ];
-    }
+    return cachedQuery(cacheKey, ["directory"], 60_000, async () => {
+      const where: any = {};
+      if (options.stateKey) {
+        where.stateKey = options.stateKey;
+      }
+      if (options.search) {
+        where.OR = [
+          { villageEn: { contains: options.search, mode: "insensitive" } },
+          { villageHi: { contains: options.search } },
+          { districtEn: { contains: options.search, mode: "insensitive" } },
+          { districtHi: { contains: options.search } },
+          { talukaEn: { contains: options.search, mode: "insensitive" } },
+          { talukaHi: { contains: options.search } },
+        ];
+      }
 
-    const [locations, total] = await Promise.all([
-      prisma.directoryLocation.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: [{ stateKey: "asc" }, { districtEn: "asc" }, { villageEn: "asc" }],
-      }),
-      prisma.directoryLocation.count({ where }),
-    ]);
+      const [locations, total] = await Promise.all([
+        prisma.directoryLocation.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy: [{ stateKey: "asc" }, { districtEn: "asc" }, { villageEn: "asc" }],
+        }),
+        prisma.directoryLocation.count({ where }),
+      ]);
 
-    return {
-      locations,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    };
+      return {
+        locations,
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      };
+    });
   }
 
   static async createLocation(data: any, adminId: string) {
@@ -74,6 +80,8 @@ export class DirectoryService {
         isActive: data.isActive ?? true,
       },
     });
+
+    invalidateCacheTags("directory", "stats");
 
     await AuditService.log({
       action: "DIRECTORY_CREATED",
@@ -101,6 +109,8 @@ export class DirectoryService {
       data,
     });
 
+    invalidateCacheTags("directory", "stats");
+
     await AuditService.log({
       action: "DIRECTORY_UPDATED",
       targetType: "DIRECTORY_LOCATION",
@@ -119,6 +129,7 @@ export class DirectoryService {
     }
 
     await prisma.directoryLocation.delete({ where: { id } });
+    invalidateCacheTags("directory", "stats");
 
     await AuditService.log({
       action: "DIRECTORY_DELETED",

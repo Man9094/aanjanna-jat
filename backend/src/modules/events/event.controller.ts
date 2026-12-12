@@ -1,12 +1,12 @@
 import { Request, Response, NextFunction } from "express";
 import { EventService } from "./event.service";
-import { sendSuccess } from "../../shared/utils/response";
+import { sendSuccess, sendPublicSuccess } from "../../shared/utils/response";
 
 export class EventController {
   static async listPublic(_req: Request, res: Response, next: NextFunction) {
     try {
       const events = await EventService.listPublished();
-      return sendSuccess(res, { events, count: events.length });
+      return sendPublicSuccess(res, { events, count: events.length }, 15, 60);
     } catch (err) {
       next(err);
     }

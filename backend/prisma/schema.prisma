@@ -45,6 +45,9 @@ model Member {
   reviewNote     String?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
 }
 
 // ─── AUDIT LOG ───────────────────────────────────────────
@@ -58,6 +61,8 @@ model AuditLog {
   adminId    String
   admin      Admin    @relation(fields: [adminId], references: [id])
   createdAt  DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 // ─── ANNOUNCEMENT / NEWS DISPATCH ────────────────────────
@@ -79,6 +84,9 @@ model Announcement {
   createdBy   String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, featured, createdAt])
+  @@index([createdAt])
 }
 
 // ─── UPI SUBMISSION ──────────────────────────────────────
@@ -97,6 +105,9 @@ model UpiSubmission {
   submittedAt DateTime  @default(now())
   reviewedAt  DateTime?
   ipAddress   String?
+
+  @@index([status, submittedAt])
+  @@index([submittedAt])
 }
 
 // ─── DONATION ORDER ──────────────────────────────────────
@@ -115,6 +126,9 @@ model DonationOrder {
   isDemo            Boolean  @default(false)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
 }
 
 // ─── GOTRA ───────────────────────────────────────────────
@@ -125,6 +139,8 @@ model Gotra {
   gu        String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([en])
 }
 
 // ─── GOTRA SUBMISSION ────────────────────────────────────
@@ -142,6 +158,9 @@ model GotraSubmission {
   reviewNote  String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
 }
 
 // ─── DIRECTORY LOCATION ──────────────────────────────────
@@ -164,6 +183,8 @@ model DirectoryLocation {
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([isActive, stateKey, districtEn, villageEn])
 }
 
 // ─── EVENT ───────────────────────────────────────────────
@@ -184,6 +205,9 @@ model Event {
   createdBy        String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+
+  @@index([isPublished, createdAt])
+  @@index([createdAt])
 }
 
 // ─── CONTACT MESSAGE ─────────────────────────────────────
@@ -201,6 +225,9 @@ model ContactMessage {
   ipAddress  String?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
 }
 
 // ─── BLOOD DONOR ─────────────────────────────────────────
@@ -222,6 +249,9 @@ model BloodDonor {
   reviewedAt    DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+
+  @@index([status, isAvailable, bloodGroup, createdAt])
+  @@index([createdAt])
 }
 
 // ─── SCHOLARSHIP PROGRAM & APPLICATION ───────────────────
@@ -240,6 +270,8 @@ model ScholarshipProgram {
   isActive      Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
+  @@index([isActive, createdAt])
 }
 
 model ScholarshipApplication {
@@ -267,6 +299,9 @@ model ScholarshipApplication {
   reviewedAt     DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
 }
 
 // ─── GALLERY ALBUM & IMAGE ───────────────────────────────
@@ -281,6 +316,9 @@ model GalleryAlbum {
   isPublished Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, category, createdAt])
+  @@index([createdAt])
 }
 
 model GalleryImage {
@@ -297,6 +335,9 @@ model GalleryImage {
   isPublished Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, category, createdAt])
+  @@index([createdAt])
 }
 
 // ─── LEADERSHIP & EXECUTIVE MEMBERS ──────────────────────
@@ -322,6 +363,8 @@ model Leader {
   isActive      Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
+  @@index([isActive, category, sortOrder])
 }
 
 model ExecutiveMember {
@@ -340,6 +383,8 @@ model ExecutiveMember {
   isActive      Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
+  @@index([isActive, state, sortOrder])
 }
 
 // ─── NEWSLETTER & PORTAL LAUNCH WAITLISTS ────────────────
@@ -353,4 +398,5 @@ model Subscription {
   createdAt DateTime @default(now())
 
   @@unique([email, source])
+  @@index([isActive, createdAt])
 }

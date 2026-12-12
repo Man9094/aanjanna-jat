@@ -1,6 +1,7 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
+import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
 
 function buildSlugBase(title: string): string {
   const cleaned = title
@@ -26,23 +27,35 @@ export class AnnouncementService {
   }
 
   static async listPublished(category?: string) {
-    return prisma.announcement.findMany({
-      where: {
-        isPublished: true,
-        ...(category && category !== "all" ? { category } : {}),
-      },
-      orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-      take: 50,
-    });
+    return cachedQuery(
+      `announcements:public:${category || "all"}`,
+      ["announcements"],
+      60_000,
+      () =>
+        prisma.announcement.findMany({
+          where: {
+            isPublished: true,
+            ...(category && category !== "all" ? { category } : {}),
+          },
+          orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+          take: 50,
+        })
+    );
   }
 
   static async getPublishedByIdOrSlug(idOrSlug: string) {
-    const article = await prisma.announcement.findFirst({
-      where: {
-        isPublished: true,
-        OR: [{ slug: idOrSlug }, { id: idOrSlug }],
-      },
-    });
+    const article = await cachedQuery(
+      `announcements:detail:${idOrSlug}`,
+      ["announcements"],
+      60_000,
+      () =>
+        prisma.announcement.findFirst({
+          where: {
+            isPublished: true,
+            OR: [{ slug: idOrSlug }, { id: idOrSlug }],
+          },
+        })
+    );
 
     if (!article) {
       throw new AppError("Announcement or news article not found.", 404);
@@ -52,10 +65,12 @@ export class AnnouncementService {
   }
 
   static async listAll() {
-    return prisma.announcement.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 100,
-    });
+    return cachedQuery("announcements:admin", ["announcements"], 60_000, () =>
+      prisma.announcement.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 100,
+      })
+    );
   }
 
   static async create(
@@ -101,6 +116,8 @@ export class AnnouncementService {
         createdBy: adminId,
       },
     });
+
+    invalidateCacheTags("announcements", "stats");
 
     await AuditService.log({
       action: "ANNOUNCEMENT_CREATED",
@@ -183,6 +200,8 @@ export class AnnouncementService {
       },
     });
 
+    invalidateCacheTags("announcements", "stats");
+
     await AuditService.log({
       action: "ANNOUNCEMENT_UPDATED",
       targetType: "ANNOUNCEMENT",
@@ -201,6 +220,7 @@ export class AnnouncementService {
     }
 
     await prisma.announcement.delete({ where: { id } });
+    invalidateCacheTags("announcements", "stats");
 
     await AuditService.log({
       action: "ANNOUNCEMENT_DELETED",

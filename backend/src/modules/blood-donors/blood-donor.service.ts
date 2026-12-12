@@ -1,6 +1,7 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
+import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
 
 export class BloodDonorService {
   static async registerDonor(data: {
@@ -30,6 +31,8 @@ export class BloodDonorService {
       },
     });
 
+    invalidateCacheTags("blood-donors", "stats");
+
     return {
       id: donor.id,
       name: donor.name,
@@ -42,63 +45,68 @@ export class BloodDonorService {
     bloodGroup?: string;
     location?: string;
   }) {
-    const where: Record<string, unknown> = {
-      status: "APPROVED",
-      isAvailable: true,
-    };
+    const bg = filters.bloodGroup?.trim().toUpperCase() || "";
+    const loc = filters.location?.trim() || "";
+    const cacheKey = `blood-donors:public:${bg}:${loc.toLowerCase()}`;
 
-    if (filters.bloodGroup) {
-      where.bloodGroup = filters.bloodGroup.trim().toUpperCase();
-    }
+    return cachedQuery(cacheKey, ["blood-donors"], 60_000, async () => {
+      const where: Record<string, unknown> = {
+        status: "APPROVED",
+        isAvailable: true,
+      };
 
-    if (filters.location && filters.location.trim().length > 0) {
-      const loc = filters.location.trim();
-      where.OR = [
-        { city: { contains: loc, mode: "insensitive" } },
-        { district: { contains: loc, mode: "insensitive" } },
-        { village: { contains: loc, mode: "insensitive" } },
-        { state: { contains: loc, mode: "insensitive" } },
-      ];
-    }
+      if (bg) {
+        where.bloodGroup = bg;
+      }
 
-    const [donors, allApproved] = await Promise.all([
-      prisma.bloodDonor.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        take: 100,
-        select: {
-          id: true,
-          name: true,
-          bloodGroup: true,
-          village: true,
-          city: true,
-          district: true,
-          state: true,
-          phone: true,
-          isAvailable: true,
+      if (loc.length > 0) {
+        where.OR = [
+          { city: { contains: loc, mode: "insensitive" } },
+          { district: { contains: loc, mode: "insensitive" } },
+          { village: { contains: loc, mode: "insensitive" } },
+          { state: { contains: loc, mode: "insensitive" } },
+        ];
+      }
+
+      const [donors, allApproved] = await Promise.all([
+        prisma.bloodDonor.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          take: 100,
+          select: {
+            id: true,
+            name: true,
+            bloodGroup: true,
+            village: true,
+            city: true,
+            district: true,
+            state: true,
+            phone: true,
+            isAvailable: true,
+          },
+        }),
+        prisma.bloodDonor.findMany({
+          where: { status: "APPROVED" },
+          select: { isAvailable: true, district: true, city: true },
+        }),
+      ]);
+
+      const uniqueDistricts = new Set(
+        allApproved
+          .map((d) => (d.district || d.city || "").toLowerCase().trim())
+          .filter(Boolean)
+      );
+
+      return {
+        donors,
+        count: donors.length,
+        stats: {
+          totalApprovedDonors: allApproved.length,
+          activeDonors: allApproved.filter((d) => d.isAvailable).length,
+          districtsCovered: uniqueDistricts.size,
         },
-      }),
-      prisma.bloodDonor.findMany({
-        where: { status: "APPROVED" },
-        select: { isAvailable: true, district: true, city: true },
-      }),
-    ]);
-
-    const uniqueDistricts = new Set(
-      allApproved
-        .map((d) => (d.district || d.city || "").toLowerCase().trim())
-        .filter(Boolean)
-    );
-
-    return {
-      donors,
-      count: donors.length,
-      stats: {
-        totalApprovedDonors: allApproved.length,
-        activeDonors: allApproved.filter((d) => d.isAvailable).length,
-        districtsCovered: uniqueDistricts.size,
-      },
-    };
+      };
+    });
   }
 
   static async adminList(options: {
@@ -111,45 +119,50 @@ export class BloodDonorService {
     const page = Math.max(1, options.page || 1);
     const limit = Math.max(1, Math.min(100, options.limit || 25));
     const skip = (page - 1) * limit;
+    const statusKey =
+      options.status && ["PENDING", "APPROVED", "REJECTED"].includes(options.status)
+        ? options.status
+        : "";
+    const bgKey = options.bloodGroup || "";
+    const searchKey = options.search?.trim() || "";
+    const cacheKey = `blood-donors:admin:${statusKey}:${bgKey}:${searchKey.toLowerCase()}:${page}:${limit}`;
 
-    const where: Record<string, unknown> = {};
-    if (
-      options.status &&
-      ["PENDING", "APPROVED", "REJECTED"].includes(options.status)
-    ) {
-      where.status = options.status;
-    }
-    if (options.bloodGroup) {
-      where.bloodGroup = options.bloodGroup;
-    }
-    if (options.search && options.search.trim()) {
-      const q = options.search.trim();
-      where.OR = [
-        { name: { contains: q, mode: "insensitive" } },
-        { phone: { contains: q } },
-        { city: { contains: q, mode: "insensitive" } },
-        { district: { contains: q, mode: "insensitive" } },
-        { village: { contains: q, mode: "insensitive" } },
-      ];
-    }
+    return cachedQuery(cacheKey, ["blood-donors"], 30_000, async () => {
+      const where: Record<string, unknown> = {};
+      if (statusKey) {
+        where.status = statusKey;
+      }
+      if (bgKey) {
+        where.bloodGroup = bgKey;
+      }
+      if (searchKey) {
+        where.OR = [
+          { name: { contains: searchKey, mode: "insensitive" } },
+          { phone: { contains: searchKey } },
+          { city: { contains: searchKey, mode: "insensitive" } },
+          { district: { contains: searchKey, mode: "insensitive" } },
+          { village: { contains: searchKey, mode: "insensitive" } },
+        ];
+      }
 
-    const [donors, total] = await Promise.all([
-      prisma.bloodDonor.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-      }),
-      prisma.bloodDonor.count({ where }),
-    ]);
+      const [donors, total] = await Promise.all([
+        prisma.bloodDonor.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          skip,
+          take: limit,
+        }),
+        prisma.bloodDonor.count({ where }),
+      ]);
 
-    return {
-      donors,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    };
+      return {
+        donors,
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      };
+    });
   }
 
   static async reviewDonor(
@@ -174,6 +187,8 @@ export class BloodDonorService {
       },
     });
 
+    invalidateCacheTags("blood-donors", "stats");
+
     await AuditService.log({
       action: `BLOOD_DONOR_${data.status}`,
       targetType: "BLOOD_DONOR",
@@ -192,6 +207,7 @@ export class BloodDonorService {
     }
 
     await prisma.bloodDonor.delete({ where: { id } });
+    invalidateCacheTags("blood-donors", "stats");
 
     await AuditService.log({
       action: "BLOOD_DONOR_DELETED",

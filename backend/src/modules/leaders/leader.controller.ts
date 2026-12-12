@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { LeaderService } from "./leader.service";
-import { sendSuccess } from "../../shared/utils/response";
+import { sendSuccess, sendPublicSuccess } from "../../shared/utils/response";
 
 export class LeaderController {
   static async listPublicLeaders(
@@ -13,7 +13,7 @@ export class LeaderController {
         ? String(req.query.category)
         : undefined;
       const leaders = await LeaderService.listPublicLeaders(category);
-      return sendSuccess(res, { leaders, count: leaders.length });
+      return sendPublicSuccess(res, { leaders, count: leaders.length }, 15, 60);
     } catch (err) {
       next(err);
     }
@@ -28,10 +28,15 @@ export class LeaderController {
       const state = req.query.state ? String(req.query.state) : undefined;
       const executiveMembers =
         await LeaderService.listPublicExecutives(state);
-      return sendSuccess(res, {
-        executiveMembers,
-        count: executiveMembers.length,
-      });
+      return sendPublicSuccess(
+        res,
+        {
+          executiveMembers,
+          count: executiveMembers.length,
+        },
+        15,
+        60
+      );
     } catch (err) {
       next(err);
     }
