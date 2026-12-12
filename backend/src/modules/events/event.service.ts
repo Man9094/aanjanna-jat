@@ -1,11 +1,11 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 export class EventService {
   static async listPublished() {
-    return cachedQuery("events:public", ["events"], 60_000, () =>
+    return cachedQuery("events:public", ["events"], CACHE_TTL.LONG, () =>
       prisma.event.findMany({
         where: { isPublished: true },
         orderBy: { createdAt: "desc" },
@@ -14,7 +14,7 @@ export class EventService {
   }
 
   static async adminListAll() {
-    return cachedQuery("events:admin", ["events"], 60_000, () =>
+    return cachedQuery("events:admin", ["events"], CACHE_TTL.LONG, () =>
       prisma.event.findMany({
         orderBy: { createdAt: "desc" },
       })

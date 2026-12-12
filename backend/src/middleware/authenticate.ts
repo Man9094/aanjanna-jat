@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import { env } from "../config/env";
 import { prisma } from "../config/database";
 import { AppError } from "../shared/errors/AppError";
-import { cachedQuery, invalidateCacheTags } from "../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../shared/utils/cache";
 
 export interface AuthenticatedAdmin {
   id: string;
@@ -14,7 +14,7 @@ export interface AuthenticatedAdmin {
   createdAt?: Date;
 }
 
-const ADMIN_AUTH_CACHE_TTL_MS = 15_000;
+const ADMIN_AUTH_CACHE_TTL_MS = CACHE_TTL.AUTH;
 
 export function invalidateAdminAuthCache(adminId?: string) {
   if (adminId) {

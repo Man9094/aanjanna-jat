@@ -1,7 +1,7 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 export class ContactService {
   static async submitMessage(
@@ -45,7 +45,7 @@ export class ContactService {
     const searchKey = options.search?.trim() || "";
     const cacheKey = `contacts:admin:${statusKey}:${searchKey.toLowerCase()}:${page}:${limit}`;
 
-    return cachedQuery(cacheKey, ["contacts"], 30_000, async () => {
+    return cachedQuery(cacheKey, ["contacts"], CACHE_TTL.SHORT, async () => {
       const where: Record<string, unknown> = {};
       if (statusKey) {
         where.status = statusKey;

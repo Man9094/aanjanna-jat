@@ -1,16 +1,32 @@
 import { app } from "./app";
 import { env } from "./config/env";
 import { prisma } from "./config/database";
+import { AdminService } from "./modules/admin/admin.service";
+import { GotraService } from "./modules/gotras/gotra.service";
+import { DirectoryService } from "./modules/directory/directory.service";
+import { EventService } from "./modules/events/event.service";
+import { AnnouncementService } from "./modules/announcements/announcement.service";
+import { GalleryService } from "./modules/gallery/gallery.service";
+import { ScholarshipService } from "./modules/scholarships/scholarship.service";
 
 const server = app.listen(env.PORT, () => {
   console.log(
     `[Backend Server] Running on http://localhost:${env.PORT} in ${env.NODE_ENV} mode`
   );
 
-  // Pre-warm Prisma/MongoDB Atlas connection pool asynchronously without blocking HTTP startup
+  // Pre-warm Prisma/MongoDB Atlas connection pool and hot caches asynchronously without blocking HTTP startup
   prisma
     .$connect()
-    .then(() => prisma.admin.findFirst({ select: { id: true } }))
+    .then(async () => {
+      await prisma.admin.findFirst({ select: { id: true } });
+      await GotraService.getVerifiedGotras();
+      await DirectoryService.getActiveVillages();
+      await EventService.listPublished();
+      await AnnouncementService.listPublished();
+      await GalleryService.listPublic();
+      await ScholarshipService.listActivePrograms();
+      await AdminService.getDashboardStats();
+    })
     .catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err);
       console.error("[Database Warning] Unable to connect to MongoDB Atlas:", message);

@@ -1,7 +1,7 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 export class ScholarshipService {
   private static async generateApplicationNo(): Promise<string> {
@@ -18,7 +18,7 @@ export class ScholarshipService {
   }
 
   static async listActivePrograms() {
-    return cachedQuery("scholarships:programs:public", ["scholarships"], 120_000, () =>
+    return cachedQuery("scholarships:programs:public", ["scholarships"], CACHE_TTL.LONG, () =>
       prisma.scholarshipProgram.findMany({
         where: { isActive: true },
         orderBy: { createdAt: "asc" },
@@ -27,7 +27,7 @@ export class ScholarshipService {
   }
 
   static async adminListPrograms() {
-    return cachedQuery("scholarships:programs:admin", ["scholarships"], 60_000, () =>
+    return cachedQuery("scholarships:programs:admin", ["scholarships"], CACHE_TTL.LONG, () =>
       prisma.scholarshipProgram.findMany({
         orderBy: { createdAt: "asc" },
       })
@@ -203,7 +203,7 @@ export class ScholarshipService {
     const searchKey = options.search?.trim() || "";
     const cacheKey = `scholarships:apps:${statusKey}:${searchKey.toLowerCase()}:${page}:${limit}`;
 
-    return cachedQuery(cacheKey, ["scholarships"], 30_000, async () => {
+    return cachedQuery(cacheKey, ["scholarships"], CACHE_TTL.SHORT, async () => {
       const where: Record<string, unknown> = {};
       if (statusKey) {
         where.status = statusKey;

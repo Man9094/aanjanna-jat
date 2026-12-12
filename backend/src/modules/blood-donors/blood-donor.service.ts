@@ -1,7 +1,7 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 export class BloodDonorService {
   static async registerDonor(data: {
@@ -49,7 +49,7 @@ export class BloodDonorService {
     const loc = filters.location?.trim() || "";
     const cacheKey = `blood-donors:public:${bg}:${loc.toLowerCase()}`;
 
-    return cachedQuery(cacheKey, ["blood-donors"], 60_000, async () => {
+    return cachedQuery(cacheKey, ["blood-donors"], CACHE_TTL.LONG, async () => {
       const where: Record<string, unknown> = {
         status: "APPROVED",
         isAvailable: true,
@@ -127,7 +127,7 @@ export class BloodDonorService {
     const searchKey = options.search?.trim() || "";
     const cacheKey = `blood-donors:admin:${statusKey}:${bgKey}:${searchKey.toLowerCase()}:${page}:${limit}`;
 
-    return cachedQuery(cacheKey, ["blood-donors"], 30_000, async () => {
+    return cachedQuery(cacheKey, ["blood-donors"], CACHE_TTL.SHORT, async () => {
       const where: Record<string, unknown> = {};
       if (statusKey) {
         where.status = statusKey;

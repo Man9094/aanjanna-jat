@@ -1,5 +1,5 @@
 import { prisma } from "../../config/database";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 export interface CreateAuditLogParams {
   action: string;
@@ -53,7 +53,7 @@ export class AuditService {
     return cachedQuery(
       `audit:logs:${page}:${limit}`,
       ["audit"],
-      30_000,
+      CACHE_TTL.SHORT,
       async () => {
         const [logs, total] = await Promise.all([
           prisma.auditLog.findMany({

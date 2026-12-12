@@ -5,6 +5,11 @@ interface CacheEntry<T> {
 }
 
 const MAX_CACHE_ENTRIES = 500;
+export const CACHE_TTL = {
+  AUTH: 60_000,
+  SHORT: 120_000,
+  LONG: 300_000,
+} as const;
 const cacheStore = new Map<string, CacheEntry<unknown>>();
 const inflightRequests = new Map<string, Promise<unknown>>();
 const tagEpochs = new Map<string, number>();

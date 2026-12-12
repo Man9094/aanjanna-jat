@@ -1,11 +1,11 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 export class GotraService {
   static async getVerifiedGotras() {
-    return cachedQuery("gotras:public", ["gotras"], 120_000, () =>
+    return cachedQuery("gotras:public", ["gotras"], CACHE_TTL.LONG, () =>
       prisma.gotra.findMany({
         orderBy: { en: "asc" },
       })
@@ -14,7 +14,7 @@ export class GotraService {
 
   static async adminListGotras(search?: string) {
     const key = `gotras:admin:${search?.trim().toLowerCase() || ""}`;
-    return cachedQuery(key, ["gotras"], 60_000, () =>
+    return cachedQuery(key, ["gotras"], CACHE_TTL.LONG, () =>
       prisma.gotra.findMany({
         where: search
           ? {
@@ -140,7 +140,7 @@ export class GotraService {
   }
 
   static async listSubmissions(status?: string) {
-    return cachedQuery(`gotras:submissions:${status || "all"}`, ["gotras"], 30_000, () =>
+    return cachedQuery(`gotras:submissions:${status || "all"}`, ["gotras"], CACHE_TTL.SHORT, () =>
       prisma.gotraSubmission.findMany({
         where: status ? { status } : undefined,
         orderBy: { createdAt: "desc" },

@@ -1,7 +1,7 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 export class SubscriptionService {
   static async subscribe(data: {
@@ -42,7 +42,7 @@ export class SubscriptionService {
     return cachedQuery(
       `subscriptions:admin:${source || "all"}`,
       ["subscriptions"],
-      30_000,
+      CACHE_TTL.SHORT,
       async () => {
         const where = source && source !== "all" ? { source } : undefined;
         const subscriptions = await prisma.subscription.findMany({

@@ -1,7 +1,7 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 function buildSlugBase(title: string): string {
   const cleaned = title
@@ -30,7 +30,7 @@ export class AnnouncementService {
     return cachedQuery(
       `announcements:public:${category || "all"}`,
       ["announcements"],
-      60_000,
+      CACHE_TTL.LONG,
       () =>
         prisma.announcement.findMany({
           where: {
@@ -47,7 +47,7 @@ export class AnnouncementService {
     const article = await cachedQuery(
       `announcements:detail:${idOrSlug}`,
       ["announcements"],
-      60_000,
+      CACHE_TTL.LONG,
       () =>
         prisma.announcement.findFirst({
           where: {
@@ -65,7 +65,7 @@ export class AnnouncementService {
   }
 
   static async listAll() {
-    return cachedQuery("announcements:admin", ["announcements"], 60_000, () =>
+    return cachedQuery("announcements:admin", ["announcements"], CACHE_TTL.LONG, () =>
       prisma.announcement.findMany({
         orderBy: { createdAt: "desc" },
         take: 100,

@@ -4,7 +4,7 @@ import { prisma } from "../../config/database";
 import { env } from "../../config/env";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 function safeCompareHex(expectedHex: string, actualHex: string): boolean {
   try {
@@ -200,7 +200,7 @@ export class PaymentService {
   }
 
   static async listDonationOrders() {
-    return cachedQuery("payments:orders", ["payments"], 30_000, async () => {
+    return cachedQuery("payments:orders", ["payments"], CACHE_TTL.SHORT, async () => {
       const orders = await prisma.donationOrder.findMany({
         orderBy: { createdAt: "desc" },
         take: 200,
@@ -267,7 +267,7 @@ export class PaymentService {
   }
 
   static async listUpiSubmissions() {
-    return cachedQuery("payments:upi", ["payments"], 30_000, async () => {
+    return cachedQuery("payments:upi", ["payments"], CACHE_TTL.SHORT, async () => {
       const submissions = await prisma.upiSubmission.findMany({
         orderBy: { submittedAt: "desc" },
         take: 200,

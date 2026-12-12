@@ -1,11 +1,11 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 export class DirectoryService {
   static async getActiveVillages() {
-    return cachedQuery("directory:public", ["directory"], 120_000, () =>
+    return cachedQuery("directory:public", ["directory"], CACHE_TTL.LONG, () =>
       prisma.directoryLocation.findMany({
         where: { isActive: true },
         orderBy: [{ stateKey: "asc" }, { districtEn: "asc" }, { villageEn: "asc" }],
@@ -24,7 +24,7 @@ export class DirectoryService {
     const skip = (page - 1) * limit;
     const cacheKey = `directory:admin:${options.stateKey || ""}:${options.search?.trim().toLowerCase() || ""}:${page}:${limit}`;
 
-    return cachedQuery(cacheKey, ["directory"], 60_000, async () => {
+    return cachedQuery(cacheKey, ["directory"], CACHE_TTL.LONG, async () => {
       const where: any = {};
       if (options.stateKey) {
         where.stateKey = options.stateKey;

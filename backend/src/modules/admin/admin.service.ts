@@ -2,12 +2,12 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 import { invalidateAdminAuthCache } from "../../middleware/authenticate";
 
 export class AdminService {
   static async getDashboardStats() {
-    return cachedQuery("admin:stats", ["stats"], 30_000, async () => {
+    return cachedQuery("admin:stats", ["stats"], CACHE_TTL.SHORT, async () => {
       const [
         memberStatusCounts,
         recentMembers,
@@ -127,7 +127,7 @@ export class AdminService {
   }
 
   static async listAdmins() {
-    return cachedQuery("admin:users", ["admins"], 60_000, () =>
+    return cachedQuery("admin:users", ["admins"], CACHE_TTL.LONG, () =>
       prisma.admin.findMany({
         orderBy: { createdAt: "asc" },
         select: {

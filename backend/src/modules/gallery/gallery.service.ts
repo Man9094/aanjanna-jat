@@ -1,14 +1,14 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 export class GalleryService {
   static async listPublic(category?: string) {
     return cachedQuery(
       `gallery:public:${category || "all"}`,
       ["gallery"],
-      60_000,
+      CACHE_TTL.LONG,
       async () => {
         const categoryFilter =
           category && category !== "all" ? { category } : {};
@@ -51,7 +51,7 @@ export class GalleryService {
   }
 
   static async adminListAll() {
-    return cachedQuery("gallery:admin", ["gallery"], 60_000, async () => {
+    return cachedQuery("gallery:admin", ["gallery"], CACHE_TTL.LONG, async () => {
       const [images, albums] = await Promise.all([
         prisma.galleryImage.findMany({ orderBy: { createdAt: "desc" } }),
         prisma.galleryAlbum.findMany({ orderBy: { createdAt: "desc" } }),

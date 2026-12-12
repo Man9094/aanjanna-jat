@@ -1,14 +1,14 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 export class LeaderService {
   static async listPublicLeaders(category?: string) {
     return cachedQuery(
       `leaders:public:${category || "all"}`,
       ["leaders"],
-      60_000,
+      CACHE_TTL.LONG,
       () =>
         prisma.leader.findMany({
           where: {
@@ -24,7 +24,7 @@ export class LeaderService {
     return cachedQuery(
       `leaders:exec:${state || "all"}`,
       ["leaders"],
-      60_000,
+      CACHE_TTL.LONG,
       () =>
         prisma.executiveMember.findMany({
           where: {
@@ -37,7 +37,7 @@ export class LeaderService {
   }
 
   static async adminListAll() {
-    return cachedQuery("leaders:admin", ["leaders"], 60_000, async () => {
+    return cachedQuery("leaders:admin", ["leaders"], CACHE_TTL.LONG, async () => {
       const [leaders, executiveMembers] = await Promise.all([
         prisma.leader.findMany({
           orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],

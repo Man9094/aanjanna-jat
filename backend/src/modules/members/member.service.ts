@@ -1,7 +1,7 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
-import { cachedQuery, invalidateCacheTags } from "../../shared/utils/cache";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 export interface CreateMemberInput {
   name: string;
@@ -80,7 +80,7 @@ export class MemberService {
     const searchKey = query.search?.trim() || "";
     const cacheKey = `members:list:${statusKey}:${searchKey.toLowerCase()}:${page}:${limit}`;
 
-    return cachedQuery(cacheKey, ["members"], 30_000, async () => {
+    return cachedQuery(cacheKey, ["members"], CACHE_TTL.SHORT, async () => {
       const where: Record<string, unknown> = {};
 
       if (statusKey) {
@@ -122,7 +122,7 @@ export class MemberService {
     const member = await cachedQuery(
       `members:detail:${id}`,
       ["members"],
-      30_000,
+      CACHE_TTL.SHORT,
       () =>
         prisma.member.findUnique({
           where: { id },
@@ -313,7 +313,7 @@ export class MemberService {
     const member = await cachedQuery(
       `members:verify:${memberId}`,
       ["members"],
-      30_000,
+      CACHE_TTL.SHORT,
       () =>
         prisma.member.findUnique({
           where: { memberId },
