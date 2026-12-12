@@ -7,9 +7,8 @@ export const metadata = {
 };
 
 export default async function AdminDonationsPage() {
-  const admin = await requireAdmin("VIEWER");
-
-  const [upiData, ordersData] = await Promise.all([
+  const [admin, upiData, ordersData] = await Promise.all([
+    requireAdmin("VIEWER"),
     fetchAdminBackend<{
       total: number;
       pending: number;

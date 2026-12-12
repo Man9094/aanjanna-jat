@@ -7,12 +7,13 @@ export const metadata = {
 };
 
 export default async function AdminSubscriptionsPage() {
-  const admin = await requireAdmin("VIEWER");
-
-  const data = await fetchAdminBackend<{
-    subscriptions: SubscriptionItem[];
-    total: number;
-  }>("/api/subscriptions/admin");
+  const [admin, data] = await Promise.all([
+    requireAdmin("VIEWER"),
+    fetchAdminBackend<{
+      subscriptions: SubscriptionItem[];
+      total: number;
+    }>("/api/subscriptions/admin"),
+  ]);
 
   return (
     <SubscriptionsClient

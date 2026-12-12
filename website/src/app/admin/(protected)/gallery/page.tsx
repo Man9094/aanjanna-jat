@@ -10,12 +10,13 @@ export const metadata = {
 };
 
 export default async function AdminGalleryPage() {
-  const admin = await requireAdmin("VIEWER");
-
-  const data = await fetchAdminBackend<{
-    images: GalleryImageItem[];
-    albums: GalleryAlbumItem[];
-  }>("/api/gallery/admin");
+  const [admin, data] = await Promise.all([
+    requireAdmin("VIEWER"),
+    fetchAdminBackend<{
+      images: GalleryImageItem[];
+      albums: GalleryAlbumItem[];
+    }>("/api/gallery/admin"),
+  ]);
 
   return (
     <GalleryAdminClient

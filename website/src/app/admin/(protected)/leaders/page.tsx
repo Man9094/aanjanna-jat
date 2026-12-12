@@ -10,12 +10,13 @@ export const metadata = {
 };
 
 export default async function AdminLeadersPage() {
-  const admin = await requireAdmin("VIEWER");
-
-  const data = await fetchAdminBackend<{
-    leaders: LeaderItem[];
-    executiveMembers: ExecutiveMemberItem[];
-  }>("/api/leaders/admin");
+  const [admin, data] = await Promise.all([
+    requireAdmin("VIEWER"),
+    fetchAdminBackend<{
+      leaders: LeaderItem[];
+      executiveMembers: ExecutiveMemberItem[];
+    }>("/api/leaders/admin"),
+  ]);
 
   return (
     <LeadersAdminClient

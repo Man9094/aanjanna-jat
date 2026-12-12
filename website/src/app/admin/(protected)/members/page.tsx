@@ -1,5 +1,4 @@
-import { cookies } from "next/headers";
-import { requireAdmin } from "@/services/admin-session";
+import { requireAdmin, fetchAdminBackend } from "@/services/admin-session";
 import Link from "next/link";
 import { Users, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { Member } from "@/services/member.service";
@@ -17,46 +16,29 @@ export default async function AdminMembersPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requireAdmin("VIEWER");
-
   const params = await searchParams;
   const status = typeof params.status === "string" ? params.status : undefined;
   const search = typeof params.search === "string" ? params.search : undefined;
   const page = Math.max(1, parseInt(typeof params.page === "string" ? params.page : "1", 10));
 
-  const cookieStore = await cookies();
-  const sessionToken = cookieStore.get("admin_session")?.value;
-  const apiUrl =
-    process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:5000";
+  const query = new URLSearchParams();
+  if (status) query.set("status", status);
+  if (search) query.set("search", search);
+  query.set("page", String(page));
+  query.set("limit", String(ITEMS_PER_PAGE));
 
-  let members: Member[] = [];
-  let total = 0;
-  let totalPages = 1;
+  const [, data] = await Promise.all([
+    requireAdmin("VIEWER"),
+    fetchAdminBackend<{
+      members: Member[];
+      total: number;
+      totalPages: number;
+    }>(`/api/members?${query.toString()}`),
+  ]);
 
-  try {
-    const query = new URLSearchParams();
-    if (status) query.set("status", status);
-    if (search) query.set("search", search);
-    query.set("page", String(page));
-    query.set("limit", String(ITEMS_PER_PAGE));
-
-    const res = await fetch(`${apiUrl}/api/members?${query.toString()}`, {
-      headers: {
-        Cookie: `admin_session=${sessionToken}`,
-        Authorization: `Bearer ${sessionToken}`,
-      },
-      cache: "no-store",
-    });
-
-    if (res.ok) {
-      const json = await res.json();
-      members = json.data?.members || [];
-      total = json.data?.total || 0;
-      totalPages = json.data?.totalPages || 1;
-    }
-  } catch (err) {
-    console.error("Failed to fetch members from backend API:", err);
-  }
+  const members: Member[] = data?.members || [];
+  const total = data?.total || 0;
+  const totalPages = data?.totalPages || 1;
 
   // Build URL with preserved params
   function buildUrl(overrides: Record<string, string | undefined>) {

@@ -7,12 +7,13 @@ export const metadata = {
 };
 
 export default async function AdminScholarshipsPage() {
-  const admin = await requireAdmin("VIEWER");
-
-  const data = await fetchAdminBackend<{
-    applications: ScholarshipApplicationItem[];
-    total: number;
-  }>("/api/scholarships/admin/applications?limit=100");
+  const [admin, data] = await Promise.all([
+    requireAdmin("VIEWER"),
+    fetchAdminBackend<{
+      applications: ScholarshipApplicationItem[];
+      total: number;
+    }>("/api/scholarships/admin/applications?limit=100"),
+  ]);
 
   return (
     <ScholarshipsClient

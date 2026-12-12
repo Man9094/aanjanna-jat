@@ -7,13 +7,14 @@ export const metadata = {
 };
 
 export default async function AdminContactsPage() {
-  const admin = await requireAdmin("VIEWER");
-
-  const data = await fetchAdminBackend<{
-    messages: ContactMessageItem[];
-    total: number;
-    unreadCount: number;
-  }>("/api/contact/admin?limit=100");
+  const [admin, data] = await Promise.all([
+    requireAdmin("VIEWER"),
+    fetchAdminBackend<{
+      messages: ContactMessageItem[];
+      total: number;
+      unreadCount: number;
+    }>("/api/contact/admin?limit=100"),
+  ]);
 
   return (
     <ContactsClient

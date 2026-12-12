@@ -23,6 +23,7 @@ import {
   Award,
   MessageSquare,
   Bell,
+  Loader2,
 } from "lucide-react";
 import type { AdminRole } from "@/services/admin-session";
 import { AdminAuthService } from "@/services/admin-auth.service";
@@ -63,6 +64,15 @@ export default function AdminSidebar({ role }: { role: AdminRole }) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [pendingTarget, setPendingTarget] = useState<{
+    href: string;
+    fromPathname: string;
+  } | null>(null);
+
+  const pendingHref =
+    pendingTarget && pendingTarget.fromPathname === pathname
+      ? pendingTarget.href
+      : null;
 
   const visibleItems = navItems.filter((item) => hasAccess(role, item.minRole));
 
@@ -100,24 +110,38 @@ export default function AdminSidebar({ role }: { role: AdminRole }) {
       {/* Nav List */}
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Admin navigation">
         {visibleItems.map((item) => {
-          const isActive =
+          const isCurrent =
             item.href === "/admin"
               ? pathname === "/admin"
               : pathname.startsWith(item.href);
+          const isPending = pendingHref === item.href;
+          const isActive = pendingHref ? isPending : isCurrent;
 
           return (
             <Link
               key={item.href}
               href={item.href}
-              onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-150 ${
+              onMouseEnter={() => router.prefetch(item.href)}
+              onFocus={() => router.prefetch(item.href)}
+              onClick={() => {
+                setMobileOpen(false);
+                if (!isCurrent) {
+                  setPendingTarget({ href: item.href, fromPathname: pathname });
+                }
+              }}
+              className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-150 ${
                 isActive
                   ? "bg-[#8B1E1E] text-white shadow-sm font-semibold"
                   : "text-[#555] hover:bg-[#8B1E1E]/8 hover:text-[#8B1E1E]"
               }`}
             >
-              <item.icon size={18} className={isActive ? "text-[#C8A24A]" : "shrink-0"} />
-              <span className="truncate">{item.label}</span>
+              <span className="flex items-center gap-3 min-w-0">
+                <item.icon size={18} className={isActive ? "text-[#C8A24A]" : "shrink-0"} />
+                <span className="truncate">{item.label}</span>
+              </span>
+              {isPending && (
+                <Loader2 size={14} className="shrink-0 animate-spin text-[#C8A24A]" />
+              )}
             </Link>
           );
         })}

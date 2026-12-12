@@ -7,12 +7,13 @@ export const metadata = {
 };
 
 export default async function AdminBloodDonorsPage() {
-  const admin = await requireAdmin("VIEWER");
-
-  const data = await fetchAdminBackend<{
-    donors: BloodDonorItem[];
-    total: number;
-  }>("/api/blood-donors/admin?limit=100");
+  const [admin, data] = await Promise.all([
+    requireAdmin("VIEWER"),
+    fetchAdminBackend<{
+      donors: BloodDonorItem[];
+      total: number;
+    }>("/api/blood-donors/admin?limit=100"),
+  ]);
 
   return (
     <BloodDonorsClient

@@ -1,5 +1,4 @@
-import { cookies } from "next/headers";
-import { requireAdmin, hasRole } from "@/services/admin-session";
+import { requireAdmin, hasRole, fetchAdminBackend } from "@/services/admin-session";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import MemberActions from "./MemberActions";
@@ -11,7 +10,6 @@ export default async function MemberDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const admin = await requireAdmin("VIEWER");
   const { id } = await params;
 
   // Validate ID format (CUID) — reject garbage
@@ -19,29 +17,12 @@ export default async function MemberDetailPage({
     notFound();
   }
 
-  const cookieStore = await cookies();
-  const sessionToken = cookieStore.get("admin_session")?.value;
-  const apiUrl =
-    process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:5000";
+  const [admin, data] = await Promise.all([
+    requireAdmin("VIEWER"),
+    fetchAdminBackend<{ member?: Member }>(`/api/members/${id}`),
+  ]);
 
-  let member: Member | null = null;
-
-  try {
-    const res = await fetch(`${apiUrl}/api/members/${id}`, {
-      headers: {
-        Cookie: `admin_session=${sessionToken}`,
-        Authorization: `Bearer ${sessionToken}`,
-      },
-      cache: "no-store",
-    });
-
-    if (res.ok) {
-      const json = await res.json();
-      member = json.data?.member || null;
-    }
-  } catch (err) {
-    console.error("Failed to fetch member detail from backend:", err);
-  }
+  const member = data?.member || null;
 
   if (!member) {
     notFound();

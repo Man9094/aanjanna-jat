@@ -49,7 +49,6 @@ function AdminLoginForm() {
       }
 
       router.replace(callbackUrl);
-      router.refresh();
     } catch (err: unknown) {
       const msg =
         err instanceof Error

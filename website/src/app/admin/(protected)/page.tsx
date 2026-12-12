@@ -70,8 +70,6 @@ const auditActionLabels: Record<string, { label: string; color: string }> = {
 };
 
 export default async function AdminDashboard() {
-  const admin = await requireAdmin("VIEWER");
-
   let stats: DashboardStatsData = {
     totalMembers: 0,
     pendingMembers: 0,
@@ -90,9 +88,10 @@ export default async function AdminDashboard() {
     recentAuditLogs: [],
   };
 
-  const remoteStats = await fetchAdminBackend<Partial<DashboardStatsData>>(
-    "/api/admin/stats"
-  );
+  const [admin, remoteStats] = await Promise.all([
+    requireAdmin("VIEWER"),
+    fetchAdminBackend<Partial<DashboardStatsData>>("/api/admin/stats"),
+  ]);
   if (remoteStats) {
     stats = { ...stats, ...remoteStats };
   }
