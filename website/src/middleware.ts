@@ -17,7 +17,7 @@ export function middleware(req: NextRequest) {
   }
 
   // Allow login page through
-  if (pathname === "/admin/login") {
+  if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) {
     return NextResponse.next();
   }
 

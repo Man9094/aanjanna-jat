@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminUser } from "./auth.service";
@@ -49,10 +50,12 @@ export async function fetchAdminBackend<T>(
   }
 }
 
-export async function getAdminSession(): Promise<AdminUser | null> {
-  const data = await fetchAdminBackend<{ admin?: AdminUser }>("/api/auth/me");
-  return data?.admin || null;
-}
+export const getAdminSession = cache(
+  async (): Promise<AdminUser | null> => {
+    const data = await fetchAdminBackend<{ admin?: AdminUser }>("/api/auth/me");
+    return data?.admin || null;
+  }
+);
 
 export async function requireAdmin(
   minRole: AdminRole = "VIEWER"

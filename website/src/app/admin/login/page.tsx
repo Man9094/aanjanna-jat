@@ -5,10 +5,23 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Shield, Eye, EyeOff, AlertCircle, Loader2 } from "lucide-react";
 import { AuthService } from "@/services/auth.service";
 
+function resolveSafeCallbackUrl(rawCallback: string | null): string {
+  if (!rawCallback) return "/admin";
+  if (
+    rawCallback.startsWith("/admin") &&
+    !rawCallback.startsWith("//") &&
+    rawCallback !== "/admin/login" &&
+    !rawCallback.startsWith("/admin/login/")
+  ) {
+    return rawCallback;
+  }
+  return "/admin";
+}
+
 function AdminLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/admin";
+  const callbackUrl = resolveSafeCallbackUrl(searchParams.get("callbackUrl"));
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -35,11 +48,13 @@ function AdminLoginForm() {
         return;
       }
 
-      router.push(callbackUrl);
+      router.replace(callbackUrl);
       router.refresh();
-    } catch (err: any) {
+    } catch (err: unknown) {
       const msg =
-        err?.message || "An unexpected error occurred. Please try again.";
+        err instanceof Error
+          ? err.message
+          : "An unexpected error occurred. Please try again.";
       setError(msg);
       setIsLoading(false);
     }
