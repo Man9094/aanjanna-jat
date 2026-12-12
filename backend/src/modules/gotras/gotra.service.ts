@@ -1,27 +1,34 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 export class GotraService {
   static async getVerifiedGotras() {
-    return prisma.gotra.findMany({
-      orderBy: { en: "asc" },
-    });
+    return cachedQuery("gotras:public", ["gotras"], CACHE_TTL.LONG, () =>
+      prisma.gotra.findMany({
+        orderBy: { en: "asc" },
+      })
+    );
   }
 
   static async adminListGotras(search?: string) {
-    return prisma.gotra.findMany({
-      where: search
-        ? {
-            OR: [
-              { en: { contains: search } },
-              { hi: { contains: search } },
-              { id: { contains: search } },
-            ],
-          }
-        : undefined,
-      orderBy: { en: "asc" },
-    });
+    const key = `gotras:admin:${search?.trim().toLowerCase() || ""}`;
+    return cachedQuery(key, ["gotras"], CACHE_TTL.LONG, () =>
+      prisma.gotra.findMany({
+        where: search
+          ? {
+              OR: [
+                { en: { contains: search, mode: "insensitive" } },
+                { hi: { contains: search } },
+                { gu: { contains: search } },
+                { id: { contains: search, mode: "insensitive" } },
+              ],
+            }
+          : undefined,
+        orderBy: { en: "asc" },
+      })
+    );
   }
 
   static async createGotra(
@@ -43,6 +50,8 @@ export class GotraService {
         gu: data.gu ? data.gu.trim() : null,
       },
     });
+
+    invalidateCacheTags("gotras", "stats");
 
     await AuditService.log({
       action: "GOTRA_CREATED",
@@ -74,6 +83,8 @@ export class GotraService {
       },
     });
 
+    invalidateCacheTags("gotras", "stats");
+
     await AuditService.log({
       action: "GOTRA_UPDATED",
       targetType: "GOTRA",
@@ -92,6 +103,7 @@ export class GotraService {
     }
 
     await prisma.gotra.delete({ where: { id } });
+    invalidateCacheTags("gotras", "stats");
 
     await AuditService.log({
       action: "GOTRA_DELETED",
@@ -112,7 +124,7 @@ export class GotraService {
     contact?: string;
     village?: string;
   }) {
-    return prisma.gotraSubmission.create({
+    const submission = await prisma.gotraSubmission.create({
       data: {
         nameEn: data.nameEn.trim(),
         nameHi: data.nameHi ? data.nameHi.trim() : null,
@@ -123,13 +135,17 @@ export class GotraService {
         status: "PENDING",
       },
     });
+    invalidateCacheTags("gotras", "stats");
+    return submission;
   }
 
   static async listSubmissions(status?: string) {
-    return prisma.gotraSubmission.findMany({
-      where: status ? { status } : undefined,
-      orderBy: { createdAt: "desc" },
-    });
+    return cachedQuery(`gotras:submissions:${status || "all"}`, ["gotras"], CACHE_TTL.SHORT, () =>
+      prisma.gotraSubmission.findMany({
+        where: status ? { status } : undefined,
+        orderBy: { createdAt: "desc" },
+      })
+    );
   }
 
   static async approveSubmission(
@@ -182,6 +198,8 @@ export class GotraService {
       },
     });
 
+    invalidateCacheTags("gotras", "stats");
+
     await AuditService.log({
       action: "GOTRA_APPROVED",
       targetType: "GOTRA_SUBMISSION",
@@ -223,6 +241,8 @@ export class GotraService {
         reviewNote: note || null,
       },
     });
+
+    invalidateCacheTags("gotras", "stats");
 
     await AuditService.log({
       action: "GOTRA_REJECTED",

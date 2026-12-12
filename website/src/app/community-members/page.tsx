@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Users } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
 import SectionHeading from "@/components/shared/SectionHeading";
-import { communityExecutiveMembers } from "@/data/leaders";
+import {
+  communityExecutiveMembers as staticExecutives,
+  type ExecutiveMember,
+} from "@/data/leaders";
+import { LeaderService } from "@/services/leader.service";
 import { useLanguage } from "@/context/LanguageContext";
 
 const stateTabs = [
@@ -17,11 +21,23 @@ const stateTabs = [
 export default function CommunityMembersPage() {
   const { language } = useLanguage();
   const [activeState, setActiveState] = useState<string>("all");
+  const [execMembers, setExecMembers] =
+    useState<ExecutiveMember[]>(staticExecutives);
+
+  useEffect(() => {
+    LeaderService.getPublicExecutives()
+      .then((remote) => {
+        if (remote && remote.length > 0) setExecMembers(remote);
+      })
+      .catch(() => {
+        // Keep static fallback if backend is offline
+      });
+  }, []);
 
   const filteredMembers =
     activeState === "all"
-      ? communityExecutiveMembers
-      : communityExecutiveMembers.filter((m) => m.state === activeState);
+      ? execMembers
+      : execMembers.filter((m) => m.state === activeState);
 
   return (
     <>
@@ -100,8 +116,17 @@ export default function CommunityMembersPage() {
                   className="rounded-2xl p-6 border border-[#D9A52B]/35 bg-white shadow-xs hover:border-[#B52A12] transition-all"
                 >
                   <div className="text-center space-y-3">
-                    <div className="w-20 h-20 mx-auto rounded-full flex items-center justify-center border-2 border-[#D9A52B] bg-[#FAF2E0] text-[#B52A12] text-2xl font-bold font-devanagari">
-                      {member.nameHi.charAt(0)}
+                    <div className="w-20 h-20 mx-auto rounded-full flex items-center justify-center overflow-hidden border-2 border-[#D9A52B] bg-[#FAF2E0] text-[#B52A12] text-2xl font-bold font-devanagari">
+                      {member.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={member.image}
+                          alt={member.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        (member.nameHi || member.name).charAt(0)
+                      )}
                     </div>
                     <div>
                       <span className="inline-block px-3 py-0.5 rounded-full bg-[#FAF2E0] text-[#B52A12] text-xs font-bold uppercase mb-1">

@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PageHero from "@/components/shared/PageHero";
 import NewsCard from "@/components/shared/NewsCard";
-import { newsArticles } from "@/data/news";
+import {
+  newsArticles as staticArticles,
+  mapAnnouncementToArticle,
+  type NewsArticle,
+} from "@/data/news";
+import { AnnouncementService } from "@/services/announcement.service";
 import { useLanguage } from "@/context/LanguageContext";
 
 const categories = [
@@ -17,8 +22,22 @@ const categories = [
 export default function NewsPage() {
   const { language, t } = useLanguage();
   const [filter, setFilter] = useState("all");
-  const featured = newsArticles.find((n) => n.featured);
-  const filtered = newsArticles.filter(
+  const [articles, setArticles] = useState<NewsArticle[]>(staticArticles);
+
+  useEffect(() => {
+    AnnouncementService.listPublished()
+      .then((remote) => {
+        if (remote && remote.length > 0) {
+          setArticles(remote.map(mapAnnouncementToArticle));
+        }
+      })
+      .catch(() => {
+        // Keep static fallback if backend is unreachable
+      });
+  }, []);
+
+  const featured = articles.find((n) => n.featured);
+  const filtered = articles.filter(
     (n) => filter === "all" || n.category === filter
   );
 

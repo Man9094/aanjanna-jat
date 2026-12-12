@@ -7,10 +7,13 @@ export interface ChangePasswordPayload {
 }
 
 export class AdminAuthService {
-  static async login(email: string, password: string): Promise<LoginResponse> {
+  static async login(
+    identifier: string,
+    password: string
+  ): Promise<LoginResponse> {
     return apiClient<LoginResponse>("/api/auth/login", {
       method: "POST",
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ identifier, email: identifier, password }),
     });
   }
 
@@ -22,17 +25,19 @@ export class AdminAuthService {
 
   static async getMe(): Promise<AdminUser | null> {
     try {
-      const res = await apiClient<{ success: boolean; data: { admin: AdminUser } }>(
-        "/api/auth/me",
-        { method: "GET" }
-      );
+      const res = await apiClient<{
+        success: boolean;
+        data: { admin: AdminUser };
+      }>("/api/auth/me", { method: "GET" });
       return res.data?.admin || null;
     } catch {
       return null;
     }
   }
 
-  static async changePassword(payload: ChangePasswordPayload): Promise<{ success: boolean }> {
+  static async changePassword(
+    payload: ChangePasswordPayload
+  ): Promise<{ success: boolean }> {
     return apiClient<{ success: boolean }>("/api/auth/change-password", {
       method: "POST",
       body: JSON.stringify(payload),
@@ -40,26 +45,41 @@ export class AdminAuthService {
   }
 
   static async listAdminUsers(): Promise<AdminUser[]> {
-    const res = await apiClient<{ success: boolean; data: { admins: AdminUser[] } }>(
-      "/api/admin/users",
-      { method: "GET" }
-    );
+    const res = await apiClient<{
+      success: boolean;
+      data: { admins: AdminUser[] };
+    }>("/api/admin/users", { method: "GET" });
     return res.data?.admins || [];
   }
 
   static async createAdminUser(payload: {
+    username?: string;
     email: string;
     name: string;
     password: string;
     role: string;
   }): Promise<AdminUser> {
-    const res = await apiClient<{ success: boolean; data: { admin: AdminUser } }>(
-      "/api/admin/users",
-      {
-        method: "POST",
-        body: JSON.stringify(payload),
-      }
-    );
+    const res = await apiClient<{
+      success: boolean;
+      data: { admin: AdminUser };
+    }>("/api/admin/users", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return res.data.admin;
+  }
+
+  static async updateAdminUser(
+    id: string,
+    payload: { isActive?: boolean; role?: string; name?: string }
+  ): Promise<AdminUser> {
+    const res = await apiClient<{
+      success: boolean;
+      data: { admin: AdminUser };
+    }>(`/api/admin/users/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
     return res.data.admin;
   }
 }

@@ -1,8 +1,59 @@
 import type { Metadata } from "next";
+import {
+  Poppins,
+  Cinzel,
+  Playfair_Display,
+  Noto_Sans_Devanagari,
+  Noto_Sans_Gujarati,
+  Noto_Serif_Devanagari,
+  Noto_Serif_Gujarati,
+} from "next/font/google";
 import "./globals.css";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import PublicShell from "@/components/layout/PublicShell";
 import { LanguageProvider } from "@/context/LanguageContext";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-loaded-poppins",
+});
+
+const cinzel = Cinzel({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-loaded-cinzel",
+});
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-loaded-playfair",
+});
+
+const notoSansDevanagari = Noto_Sans_Devanagari({
+  subsets: ["devanagari"],
+  display: "swap",
+  variable: "--font-loaded-noto-sans-dev",
+});
+
+const notoSansGujarati = Noto_Sans_Gujarati({
+  subsets: ["gujarati"],
+  display: "swap",
+  variable: "--font-loaded-noto-sans-guj",
+});
+
+const notoSerifDevanagari = Noto_Serif_Devanagari({
+  subsets: ["devanagari"],
+  display: "swap",
+  variable: "--font-loaded-noto-serif-dev",
+});
+
+const notoSerifGujarati = Noto_Serif_Gujarati({
+  subsets: ["gujarati"],
+  display: "swap",
+  variable: "--font-loaded-noto-serif-guj",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -137,19 +188,27 @@ export default function RootLayout({
     ],
   };
 
+  const fontVariables = [
+    poppins.variable,
+    cinzel.variable,
+    playfair.variable,
+    notoSansDevanagari.variable,
+    notoSansGujarati.variable,
+    notoSerifDevanagari.variable,
+    notoSerifGujarati.variable,
+  ].join(" ");
+
   return (
-    <html lang="hi" className="h-full bg-[#FFF9EC]" suppressHydrationWarning>
+    <html
+      lang="hi"
+      className={`h-full bg-[#FFF9EC] ${fontVariables}`}
+      suppressHydrationWarning
+    >
       <head>
         <link rel="icon" href="/logo.png" type="image/png" />
         <link rel="apple-touch-icon" href="/logo.png" />
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#B52A12" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700;800&family=Noto+Serif+Devanagari:wght@600;700;800&family=Noto+Serif+Gujarati:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Poppins:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -165,9 +224,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-[#FFF9EC] text-[#29211D] font-poppins antialiased selection:bg-[#B52A12]/15 selection:text-[#B52A12]">
         <LanguageProvider>
-          <Navbar />
-          <main className="flex-1" id="main-content">{children}</main>
-          <Footer />
+          <PublicShell>{children}</PublicShell>
         </LanguageProvider>
       </body>
     </html>

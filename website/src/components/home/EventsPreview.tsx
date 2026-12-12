@@ -1,14 +1,30 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, MapPin, Clock, CalendarDays } from "lucide-react";
 import SectionHeading from "@/components/shared/SectionHeading";
-import { events } from "@/data/events";
+import { events as staticEvents, type Event } from "@/data/events";
+import { EventService } from "@/services/event.service";
 import { useLanguage } from "@/context/LanguageContext";
 
 export default function EventsPreview() {
   const { language, t } = useLanguage();
-  const upcomingEvents = events.filter((e) => e.isUpcoming).slice(0, 4);
+  const [eventList, setEventList] = useState<Event[]>(staticEvents);
+
+  useEffect(() => {
+    EventService.getPublishedEvents()
+      .then((remote) => {
+        if (remote && remote.length > 0) {
+          setEventList(remote);
+        }
+      })
+      .catch(() => {
+        // Keep static fallback if backend is unreachable
+      });
+  }, []);
+
+  const upcomingEvents = eventList.filter((e) => e.isUpcoming).slice(0, 4);
 
   return (
     <section className="py-20 bg-[#FAF2E0] text-[#29211D] border-t border-[#D9A52B]/30">
@@ -78,14 +94,16 @@ export default function EventsPreview() {
                         </div>
 
                         <h4 className="text-base sm:text-lg font-bold text-[#29211D] leading-snug">
-                          {event.title}
+                          {language === "hi" && event.titleHi ? event.titleHi : event.title}
                         </h4>
 
                         <div className="flex flex-wrap items-center gap-4 text-xs text-[#5C4E46] mt-1.5">
-                          <span className="flex items-center gap-1">
-                            <Clock size={12} className="text-[#B52A12]" />
-                            {event.time}
-                          </span>
+                          {event.time && (
+                            <span className="flex items-center gap-1">
+                              <Clock size={12} className="text-[#B52A12]" />
+                              {event.time}
+                            </span>
+                          )}
                           <span className="flex items-center gap-1">
                             <MapPin size={12} className="text-[#B52A12]" />
                             {event.location}

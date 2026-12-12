@@ -4,18 +4,21 @@ import { prisma } from "../../config/database";
 import { env } from "../../config/env";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
+import { invalidateAdminAuthCache } from "../../middleware/authenticate";
+import { invalidateCacheTags } from "../../shared/utils/cache";
 
 export class AuthService {
-  static async login(emailInput: string, passwordInput: string) {
-    const email = emailInput.trim().toLowerCase();
+  static async login(identifierInput: string, passwordInput: string) {
+    const identifier = identifierInput.trim().toLowerCase();
 
-    const admin = await prisma.admin.findUnique({
-      where: { email },
+    const admin = await prisma.admin.findFirst({
+      where: {
+        OR: [{ email: identifier }, { username: identifier }],
+      },
     });
 
     // Constant-time check pattern to mitigate timing attacks
     if (!admin || !admin.isActive) {
-      // Dummy compare to avoid timing leak
       await bcrypt.compare(
         passwordInput,
         "$2a$12$e8x/yYd8e6zZ66pDq0tP4.908uPwqM/V64gOa16Z6hA9hY5E9w1l2"
@@ -48,6 +51,7 @@ export class AuthService {
     const token = jwt.sign(
       {
         id: admin.id,
+        username: admin.username,
         email: admin.email,
         name: admin.name,
         role: admin.role,
@@ -60,6 +64,7 @@ export class AuthService {
       token,
       admin: {
         id: admin.id,
+        username: admin.username,
         email: admin.email,
         name: admin.name,
         role: admin.role,
@@ -72,6 +77,7 @@ export class AuthService {
       where: { id: adminId },
       select: {
         id: true,
+        username: true,
         email: true,
         name: true,
         role: true,
@@ -86,7 +92,11 @@ export class AuthService {
     return admin;
   }
 
-  static async changePassword(adminId: string, currentPass: string, newPass: string) {
+  static async changePassword(
+    adminId: string,
+    currentPass: string,
+    newPass: string
+  ) {
     const admin = await prisma.admin.findUnique({ where: { id: adminId } });
     if (!admin) {
       throw new AppError("Admin not found.", 404);
@@ -102,6 +112,9 @@ export class AuthService {
       where: { id: adminId },
       data: { passwordHash: newHash },
     });
+
+    invalidateAdminAuthCache(adminId);
+    invalidateCacheTags("admins");
 
     await AuditService.log({
       action: "ADMIN_PASSWORD_CHANGED",

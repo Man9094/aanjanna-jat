@@ -1,15 +1,35 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Calendar, User, Newspaper } from "lucide-react";
 import SectionHeading from "@/components/shared/SectionHeading";
-import { newsArticles } from "@/data/news";
+import {
+  newsArticles as staticArticles,
+  mapAnnouncementToArticle,
+  type NewsArticle,
+} from "@/data/news";
+import { AnnouncementService } from "@/services/announcement.service";
 import { useLanguage } from "@/context/LanguageContext";
 
 export default function NewsPreview() {
   const { language, t } = useLanguage();
-  const featured = newsArticles.find((n) => n.featured) || newsArticles[0];
-  const dispatches = newsArticles.filter((n) => n.id !== featured?.id).slice(0, 4);
+  const [articles, setArticles] = useState<NewsArticle[]>(staticArticles);
+
+  useEffect(() => {
+    AnnouncementService.listPublished()
+      .then((remote) => {
+        if (remote && remote.length > 0) {
+          setArticles(remote.map(mapAnnouncementToArticle));
+        }
+      })
+      .catch(() => {
+        // Keep static fallback if backend is unreachable
+      });
+  }, []);
+
+  const featured = articles.find((n) => n.featured) || articles[0];
+  const dispatches = articles.filter((n) => n.id !== featured?.id).slice(0, 4);
 
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
@@ -28,7 +48,7 @@ export default function NewsPreview() {
           subtitle={t("newsSub")}
         />
 
-        {newsArticles.length === 0 ? (
+        {articles.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-[#D9A52B]/40 bg-white px-6 py-12 text-center text-sm text-[#5C4E46]">
             {t("noNews")}
           </p>

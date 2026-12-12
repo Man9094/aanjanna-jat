@@ -1,18 +1,19 @@
 // Anjana Jat Mahasabha — Backend Database Schema
-// Dev: SQLite  |  Prod: PostgreSQL (Vercel Postgres / Neon / Supabase)
+// Primary Database: MongoDB Atlas (Replica Set) via Prisma ORM
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "mongodb"
   url      = env("DATABASE_URL")
 }
 
 // ─── ADMIN ───────────────────────────────────────────────
 model Admin {
-  id           String     @id @default(cuid())
+  id           String     @id @default(cuid()) @map("_id")
+  username     String     @unique
   email        String     @unique
   passwordHash String
   name         String
@@ -25,11 +26,12 @@ model Admin {
 
 // ─── MEMBER ──────────────────────────────────────────────
 model Member {
-  id             String    @id @default(cuid())
+  id             String    @id @default(cuid()) @map("_id")
   memberId       String    @unique // AJM-YYYY-XXXX format, generated server-side
   name           String
   fatherOrSpouse String?
   gotra          String
+  designation    String?   @default("सक्रिय सदस्य")
   village        String
   district       String
   state          String
@@ -43,12 +45,15 @@ model Member {
   reviewNote     String?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
 }
 
 // ─── AUDIT LOG ───────────────────────────────────────────
-// Immutable-style: no update/delete operations should target this table.
+// Immutable-style: no update/delete operations should target this collection.
 model AuditLog {
-  id         String   @id @default(cuid())
+  id         String   @id @default(cuid()) @map("_id")
   action     String   // e.g. MEMBER_APPROVED, ADMIN_LOGIN_SUCCESS
   targetType String   // e.g. MEMBER, ANNOUNCEMENT, ADMIN, PAYMENT
   targetId   String?
@@ -56,23 +61,37 @@ model AuditLog {
   adminId    String
   admin      Admin    @relation(fields: [adminId], references: [id])
   createdAt  DateTime @default(now())
+
+  @@index([createdAt])
 }
 
-// ─── ANNOUNCEMENT ────────────────────────────────────────
+// ─── ANNOUNCEMENT / NEWS DISPATCH ────────────────────────
 model Announcement {
-  id          String   @id @default(cuid())
+  id          String   @id @default(cuid()) @map("_id")
+  slug        String   @unique
   title       String
   titleHi     String?
+  titleGu     String?
+  excerpt     String?
+  excerptHi   String?
   content     String
+  contentHi   String?
+  category    String   @default("announcement") // announcement | press | notice | achievement | general
+  author      String   @default("Anjana Jat Mahasabha")
+  image       String?
+  featured    Boolean  @default(false)
   isPublished Boolean  @default(false)
   createdBy   String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, featured, createdAt])
+  @@index([createdAt])
 }
 
 // ─── UPI SUBMISSION ──────────────────────────────────────
 model UpiSubmission {
-  id          String    @id @default(cuid())
+  id          String    @id @default(cuid()) @map("_id")
   utrNumber   String    @unique
   orderId     String
   donorName   String
@@ -86,39 +105,47 @@ model UpiSubmission {
   submittedAt DateTime  @default(now())
   reviewedAt  DateTime?
   ipAddress   String?
+
+  @@index([status, submittedAt])
+  @@index([submittedAt])
 }
 
 // ─── DONATION ORDER ──────────────────────────────────────
 model DonationOrder {
-  id                 String   @id @default(cuid())
-  orderId            String   @unique
-  amount             Int      // In paise
-  currency           String   @default("INR")
-  category           String
-  donorName          String
-  email              String
-  phone              String
-  status             String   @default("PENDING") // PENDING | SUCCESS | FAILED
-  razorpayPaymentId  String?
-  razorpaySignature  String?
-  isDemo             Boolean  @default(false)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id                String   @id @default(cuid()) @map("_id")
+  orderId           String   @unique
+  amount            Int      // In paise
+  currency          String   @default("INR")
+  category          String
+  donorName         String
+  email             String
+  phone             String
+  status            String   @default("PENDING") // PENDING | SUCCESS | FAILED
+  razorpayPaymentId String?
+  razorpaySignature String?
+  isDemo            Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
 }
 
 // ─── GOTRA ───────────────────────────────────────────────
 model Gotra {
-  id        String   @id // e.g. "solanki"
+  id        String   @id @map("_id") // e.g. "solanki"
   en        String
   hi        String
   gu        String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([en])
 }
 
 // ─── GOTRA SUBMISSION ────────────────────────────────────
 model GotraSubmission {
-  id          String    @id @default(cuid())
+  id          String    @id @default(cuid()) @map("_id")
   nameEn      String
   nameHi      String?
   nameGu      String?
@@ -131,11 +158,14 @@ model GotraSubmission {
   reviewNote  String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
 }
 
 // ─── DIRECTORY LOCATION ──────────────────────────────────
 model DirectoryLocation {
-  id          String   @id @default(cuid())
+  id          String   @id @default(cuid()) @map("_id")
   stateKey    String   // gujarat | mp | rajasthan
   stateNameEn String
   stateNameHi String
@@ -153,13 +183,16 @@ model DirectoryLocation {
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([isActive, stateKey, districtEn, villageEn])
 }
 
 // ─── EVENT ───────────────────────────────────────────────
 model Event {
-  id               String   @id @default(cuid())
+  id               String   @id @default(cuid()) @map("_id")
   title            String
   titleHi          String?
+  titleGu          String?
   description      String
   date             String
   time             String?
@@ -172,5 +205,198 @@ model Event {
   createdBy        String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+
+  @@index([isPublished, createdAt])
+  @@index([createdAt])
 }
 
+// ─── CONTACT MESSAGE ─────────────────────────────────────
+model ContactMessage {
+  id         String    @id @default(cuid()) @map("_id")
+  name       String
+  phone      String
+  email      String?
+  subject    String
+  message    String
+  status     String    @default("UNREAD") // UNREAD | READ | RESOLVED
+  adminNote  String?
+  reviewedBy String?
+  reviewedAt DateTime?
+  ipAddress  String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+// ─── BLOOD DONOR ─────────────────────────────────────────
+model BloodDonor {
+  id            String    @id @default(cuid()) @map("_id")
+  name          String
+  phone         String
+  email         String?
+  bloodGroup    String    // A+ | A- | B+ | B- | AB+ | AB- | O+ | O-
+  village       String?
+  city          String
+  district      String?
+  state         String    @default("Rajasthan")
+  gotra         String?
+  isAvailable   Boolean   @default(true)
+  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  lastDonatedAt DateTime?
+  reviewedBy    String?
+  reviewedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, isAvailable, bloodGroup, createdAt])
+  @@index([createdAt])
+}
+
+// ─── SCHOLARSHIP PROGRAM & APPLICATION ───────────────────
+model ScholarshipProgram {
+  id            String   @id @default(cuid()) @map("_id")
+  slug          String   @unique
+  titleEn       String
+  titleHi       String
+  titleGu       String?
+  amount        String
+  eligibilityEn String
+  eligibilityHi String
+  eligibilityGu String?
+  deadline      String
+  academicYear  String   @default("2026-27")
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, createdAt])
+}
+
+model ScholarshipApplication {
+  id             String    @id @default(cuid()) @map("_id")
+  applicationNo  String    @unique // AJS-YYYY-XXXX
+  programId      String?
+  programTitle   String
+  studentName    String
+  fatherOrSpouse String
+  gotra          String
+  contact        String
+  email          String?
+  village        String
+  district       String
+  state          String
+  institution    String
+  courseOrClass  String
+  percentage     Float
+  familyIncome   String?
+  documentUrl    String?
+  statement      String?
+  status         String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  reviewNote     String?
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+// ─── GALLERY ALBUM & IMAGE ───────────────────────────────
+model GalleryAlbum {
+  id          String   @id @default(cuid()) @map("_id")
+  title       String
+  titleHi     String?
+  titleGu     String?
+  cover       String
+  category    String   @default("events") // events | heritage | cultural | sports | community | historical
+  date        String?
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, category, createdAt])
+  @@index([createdAt])
+}
+
+model GalleryImage {
+  id          String   @id @default(cuid()) @map("_id")
+  albumId     String?
+  src         String
+  alt         String
+  title       String
+  titleHi     String?
+  category    String   @default("events") // events | heritage | cultural | sports | community | historical
+  date        String?
+  width       Int      @default(1200)
+  height      Int      @default(900)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, category, createdAt])
+  @@index([createdAt])
+}
+
+// ─── LEADERSHIP & EXECUTIVE MEMBERS ──────────────────────
+model Leader {
+  id            String   @id @default(cuid()) @map("_id")
+  name          String
+  nameHi        String
+  nameGu        String?
+  designation   String
+  designationHi String
+  designationGu String?
+  bio           String
+  bioHi         String?
+  image         String?
+  phone         String?
+  email         String?
+  facebookUrl   String?
+  twitterUrl    String?
+  instagramUrl  String?
+  linkedinUrl   String?
+  category      String   @default("national") // national | youth | women | district
+  sortOrder     Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, category, sortOrder])
+}
+
+model ExecutiveMember {
+  id            String   @id @default(cuid()) @map("_id")
+  name          String
+  nameHi        String
+  nameGu        String?
+  designation   String
+  designationHi String
+  designationGu String?
+  state         String   // gujarat | mp | rajasthan
+  district      String
+  phone         String?
+  image         String?
+  sortOrder     Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, state, sortOrder])
+}
+
+// ─── NEWSLETTER & PORTAL LAUNCH WAITLISTS ────────────────
+model Subscription {
+  id        String   @id @default(cuid()) @map("_id")
+  email     String
+  source    String   @default("newsletter") // newsletter | matrimonial | business-directory | careers
+  name      String?
+  phone     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([email, source])
+  @@index([isActive, createdAt])
+}

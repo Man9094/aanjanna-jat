@@ -17,10 +17,20 @@ export interface DashboardStats {
   }>;
   totalAnnouncements: number;
   totalDonations: number;
+  pendingUpiSubmissions?: number;
+  totalDonationOrders?: number;
   pendingGotraSubmissions: number;
   totalGotras: number;
   totalVillages: number;
   totalEvents: number;
+  unreadContacts?: number;
+  totalBloodDonors?: number;
+  pendingBloodDonors?: number;
+  pendingScholarshipApplications?: number;
+  totalGalleryImages?: number;
+  totalLeaders?: number;
+  totalExecutiveMembers?: number;
+  totalSubscriptions?: number;
   recentAuditLogs: Array<{
     id: string;
     action: string;
@@ -44,10 +54,10 @@ export class AdminService {
   }
 
   static async listAdmins(): Promise<AdminUser[]> {
-    const res = await apiClient<{ success: boolean; data: { admins: AdminUser[] } }>(
-      "/api/admin/users",
-      { method: "GET" }
-    );
+    const res = await apiClient<{
+      success: boolean;
+      data: { admins: AdminUser[] };
+    }>("/api/admin/users", { method: "GET" });
     return res.data.admins;
   }
 }

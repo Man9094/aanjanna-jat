@@ -14,11 +14,14 @@ import {
   Eye,
   X,
   AlertCircle,
+  PlusCircle,
+  Loader2,
 } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
 import { aanjanaGotras } from "@/data/gotras";
 import { QRCodeCanvas } from "qrcode.react";
 import { MemberService } from "@/services/member.service";
+import { GotraService } from "@/services/gotra.service";
 import { useLanguage } from "@/context/LanguageContext";
 
 const PREPARE_MS = 800;
@@ -100,10 +103,60 @@ export default function MembershipPageClient() {
   const downloadTimer = useRef<number | null>(null);
   const reduceMotion = useReducedMotion();
 
-  // Official Membership Issue Date
-  const issueDate = "22-09-2026";
+  // Official Membership Issue Date & Live Gotra Registry
+  const [issueDate, setIssueDate] = useState("10-12-2026");
+  const [appOrigin, setAppOrigin] = useState(
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
+      "https://aanjanajatmahasabha.org"
+  );
+  const [gotraList, setGotraList] = useState<
+    Array<{ en: string; hi: string; gu?: string | null }>
+  >(aanjanaGotras);
+  const [isGotraModalOpen, setIsGotraModalOpen] = useState(false);
+  const [gotraSuggestion, setGotraSuggestion] = useState({
+    nameEn: "",
+    nameHi: "",
+    nameGu: "",
+    submittedBy: "",
+    contact: "",
+    village: "",
+  });
+  const [gotraSubmitting, setGotraSubmitting] = useState(false);
+  const [gotraNotice, setGotraNotice] = useState<string | null>(null);
+  const [gotraError, setGotraError] = useState<string | null>(null);
 
   useEffect(() => {
+    setIssueDate(new Date().toLocaleDateString("en-GB").replace(/\//g, "-"));
+    if (!process.env.NEXT_PUBLIC_APP_URL && typeof window !== "undefined") {
+      setAppOrigin(window.location.origin);
+    }
+
+    GotraService.getVerifiedGotras()
+      .then((remoteGotras) => {
+        if (remoteGotras && remoteGotras.length > 0) {
+          const map = new Map<
+            string,
+            { en: string; hi: string; gu?: string | null }
+          >();
+          for (const g of aanjanaGotras) {
+            map.set(g.en.toLowerCase(), g);
+          }
+          for (const g of remoteGotras) {
+            map.set(g.en.toLowerCase(), {
+              en: g.en,
+              hi: g.hi,
+              gu: g.gu || g.hi,
+            });
+          }
+          setGotraList(
+            Array.from(map.values()).sort((a, b) => a.en.localeCompare(b.en))
+          );
+        }
+      })
+      .catch(() => {
+        // Keep static fallback list if backend is offline
+      });
+
     return () => {
       if (prepareTimer.current) window.clearTimeout(prepareTimer.current);
       if (downloadTimer.current) window.clearTimeout(downloadTimer.current);
@@ -169,6 +222,7 @@ export default function MembershipPageClient() {
         name: formData.name,
         fatherOrSpouse: formData.fatherOrSpouse || undefined,
         gotra: formData.gotra,
+        designation: formData.designation || undefined,
         village: formData.village,
         district: formData.district,
         state: formData.state,
@@ -594,13 +648,59 @@ export default function MembershipPageClient() {
     }
   };
 
-  const qrVerificationValue = `https://aanjanajatmahasabha.org/verify?id=${memberId}&name=${encodeURIComponent(
+  const handleSuggestGotra = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!gotraSuggestion.nameEn.trim() || gotraSubmitting) return;
+    setGotraSubmitting(true);
+    setGotraError(null);
+    setGotraNotice(null);
+    try {
+      await GotraService.submitGotra({
+        nameEn: gotraSuggestion.nameEn.trim(),
+        nameHi: gotraSuggestion.nameHi.trim() || undefined,
+        nameGu: gotraSuggestion.nameGu.trim() || undefined,
+        submittedBy:
+          gotraSuggestion.submittedBy.trim() || formData.name.trim() || undefined,
+        contact:
+          gotraSuggestion.contact.trim() || formData.contact.trim() || undefined,
+        village:
+          gotraSuggestion.village.trim() || formData.village.trim() || undefined,
+      });
+      setGotraNotice(
+        t({
+          en: "Gotra submitted for Mahasabha committee verification!",
+          hi: "आपका गोत्र महासभा समिति के सत्यापन हेतु दर्ज कर लिया गया है!",
+          gu: "તમારું ગોત્ર મહાસભા સમિતિની ચકાસણી માટે સબમિટ થયું છે!",
+        })
+      );
+      setGotraSuggestion({
+        nameEn: "",
+        nameHi: "",
+        nameGu: "",
+        submittedBy: "",
+        contact: "",
+        village: "",
+      });
+    } catch (err: unknown) {
+      setGotraError(
+        err instanceof Error ? err.message : "Failed to submit gotra suggestion."
+      );
+    } finally {
+      setGotraSubmitting(false);
+    }
+  };
+
+  const qrVerificationValue = `${appOrigin}/verify?id=${encodeURIComponent(
+    memberId
+  )}&name=${encodeURIComponent(
     formData.name || "रामसिंहजी आँजणा"
-  )}&gotra=${encodeURIComponent(formData.gotra || "राठौड़")}&village=${encodeURIComponent(
+  )}&gotra=${encodeURIComponent(
+    formData.gotra || "राठौड़"
+  )}&village=${encodeURIComponent(
     formData.village || "खींवदी खेड़ा"
-  )}&district=${encodeURIComponent(formData.district || "जोधपुर")}&desig=${encodeURIComponent(
-    formData.designation || "सक्रिय सदस्य"
-  )}`;
+  )}&district=${encodeURIComponent(
+    formData.district || "जोधपुर"
+  )}&desig=${encodeURIComponent(formData.designation || "सक्रिय सदस्य")}`;
 
   return (
     <>
@@ -753,12 +853,28 @@ export default function MembershipPageClient() {
                         className="w-full px-3.5 py-2.5 rounded-lg border border-[#29211D]/15 bg-[#FFF9EC]/40 text-[#29211D] text-xs sm:text-sm focus:border-[#B52A12] focus:outline-none cursor-pointer"
                       >
                         <option value="">{t({ en: "Select Gotra", hi: "गोत्र चुनें", gu: "ગોત્ર પસંદ કરો" })}</option>
-                        {aanjanaGotras.map((g) => (
+                        {gotraList.map((g) => (
                           <option key={g.en} value={g.hi}>
-                            {language === "gu" ? g.gu : language === "en" ? g.en : g.hi}
+                            {language === "gu" ? g.gu || g.hi : language === "en" ? g.en : g.hi}
                           </option>
                         ))}
                       </select>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGotraError(null);
+                          setGotraNotice(null);
+                          setIsGotraModalOpen(true);
+                        }}
+                        className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#B52A12] hover:underline cursor-pointer"
+                      >
+                        <PlusCircle size={12} />
+                        {t({
+                          en: "Gotra missing? Suggest for registry",
+                          hi: "सूची में गोत्र नहीं है? नया गोत्र सुझाएं",
+                          gu: "ગોત્ર નથી મળતું? નવું ગોત્ર સૂચવો",
+                        })}
+                      </button>
                     </div>
 
                     <div>
@@ -1260,6 +1376,173 @@ export default function MembershipPageClient() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Suggest Missing Gotra Modal */}
+      {isGotraModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#29211D]/75 flex items-center justify-center p-4"
+          onClick={() => setIsGotraModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white border border-[#D9A52B] p-6 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#29211D]/10 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-[#B52A12]">
+                  {t({
+                    en: "Suggest Missing Gotra",
+                    hi: "नया गोत्र जोड़ने हेतु सुझाव दें",
+                    gu: "નવું ગોત્ર ઉમેરવા સૂચન કરો",
+                  })}
+                </h3>
+                <p className="text-xs text-[#5C4E46]">
+                  {t({
+                    en: "Reviewed by Mahasabha Elders & Admin Committee",
+                    hi: "महासभा समिति द्वारा सत्यापन के बाद सूची में जोड़ा जाएगा",
+                    gu: "મહાસભા સમિતિની ચકાસણી બાદ યાદીમાં ઉમેરવામાં આવશે",
+                  })}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsGotraModalOpen(false)}
+                className="p-1.5 rounded-lg text-[#5C4E46] hover:bg-[#FAF2E0] cursor-pointer"
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {gotraNotice && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-800">
+                {gotraNotice}
+              </div>
+            )}
+
+            {gotraError && (
+              <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs font-semibold text-red-700">
+                {gotraError}
+              </div>
+            )}
+
+            <form onSubmit={handleSuggestGotra} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-[#29211D] mb-1">
+                  Gotra Name (English) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={gotraSuggestion.nameEn}
+                  onChange={(e) =>
+                    setGotraSuggestion({
+                      ...gotraSuggestion,
+                      nameEn: e.target.value,
+                    })
+                  }
+                  placeholder="e.g. Kag / Solanki"
+                  className="w-full px-3 py-2 rounded-lg border border-[#29211D]/15 bg-[#FFF9EC]/50 text-sm focus:border-[#B52A12] focus:outline-none"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#29211D] mb-1">
+                    गोत्र नाम (हिंदी)
+                  </label>
+                  <input
+                    type="text"
+                    value={gotraSuggestion.nameHi}
+                    onChange={(e) =>
+                      setGotraSuggestion({
+                        ...gotraSuggestion,
+                        nameHi: e.target.value,
+                      })
+                    }
+                    placeholder="उदा. काग"
+                    className="w-full px-3 py-2 rounded-lg border border-[#29211D]/15 bg-[#FFF9EC]/50 text-sm focus:border-[#B52A12] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#29211D] mb-1">
+                    ગોત્ર નામ (ગુજરાતી)
+                  </label>
+                  <input
+                    type="text"
+                    value={gotraSuggestion.nameGu}
+                    onChange={(e) =>
+                      setGotraSuggestion({
+                        ...gotraSuggestion,
+                        nameGu: e.target.value,
+                      })
+                    }
+                    placeholder="દા.ત. કાગ"
+                    className="w-full px-3 py-2 rounded-lg border border-[#29211D]/15 bg-[#FFF9EC]/50 text-sm focus:border-[#B52A12] focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#29211D] mb-1">
+                    Your Name
+                  </label>
+                  <input
+                    type="text"
+                    value={gotraSuggestion.submittedBy}
+                    onChange={(e) =>
+                      setGotraSuggestion({
+                        ...gotraSuggestion,
+                        submittedBy: e.target.value,
+                      })
+                    }
+                    placeholder={formData.name || "Your name"}
+                    className="w-full px-3 py-2 rounded-lg border border-[#29211D]/15 bg-[#FFF9EC]/50 text-sm focus:border-[#B52A12] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#29211D] mb-1">
+                    Village &amp; Mobile
+                  </label>
+                  <input
+                    type="text"
+                    value={gotraSuggestion.village}
+                    onChange={(e) =>
+                      setGotraSuggestion({
+                        ...gotraSuggestion,
+                        village: e.target.value,
+                      })
+                    }
+                    placeholder={formData.village || "Village name"}
+                    className="w-full px-3 py-2 rounded-lg border border-[#29211D]/15 bg-[#FFF9EC]/50 text-sm focus:border-[#B52A12] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="submit"
+                  disabled={gotraSubmitting}
+                  className="flex-1 min-h-[42px] rounded-full bg-[#B52A12] text-white text-xs font-bold border border-[#D9A52B] hover:bg-[#8F1F0B] transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {gotraSubmitting ? (
+                    <Loader2 size={15} className="animate-spin" />
+                  ) : (
+                    <Check size={15} />
+                  )}
+                  <span>Submit Gotra</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsGotraModalOpen(false)}
+                  className="px-4 min-h-[42px] rounded-full border border-[#29211D]/20 text-xs font-bold text-[#5C4E46] hover:bg-[#FAF2E0] cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }

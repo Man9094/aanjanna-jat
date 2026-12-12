@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { Store } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
+import WaitlistForm from "@/components/shared/WaitlistForm";
 import { useLanguage } from "@/context/LanguageContext";
 
 const categories = [
@@ -72,16 +73,7 @@ export default function BusinessDirectoryPage() {
               })}
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
-              <input
-                type="email"
-                placeholder={language === "hi" ? "सूचना पाने हेतु ईमेल दर्ज करें..." : language === "gu" ? "માહિતી માટે ઇમેઇલ દાખલ કરો..." : "Get notified when we launch"}
-                className="w-full px-5 py-2.5 rounded-full bg-white border border-[#29211D]/15 text-[#29211D] placeholder:text-[#5C4E46]/60 focus:outline-none focus:border-[#B52A12] text-xs sm:text-sm"
-              />
-              <button className="px-6 py-2.5 rounded-full bg-[#B52A12] text-white font-bold text-xs sm:text-sm border border-[#D9A52B] shadow-sm hover:bg-[#8F1F0B] transition-all shrink-0 cursor-pointer">
-                {language === "hi" ? "सूचित करें" : language === "gu" ? "જાણ કરો" : "Notify Me"}
-              </button>
-            </div>
+            <WaitlistForm source="business-directory" />
           </motion.div>
         </div>
       </section>

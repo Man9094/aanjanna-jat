@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import PageHero from "@/components/shared/PageHero";
-import SectionHeading from "@/components/shared/SectionHeading";
 import EventCard from "@/components/shared/EventCard";
-import { events } from "@/data/events";
+import { events as staticEvents, type Event } from "@/data/events";
+import { EventService } from "@/services/event.service";
 import { useLanguage } from "@/context/LanguageContext";
 
 const categories = [
@@ -22,9 +22,22 @@ export default function EventsPage() {
   const { language, t } = useLanguage();
   const [filter, setFilter] = useState("all");
   const [showPast, setShowPast] = useState(false);
+  const [eventList, setEventList] = useState<Event[]>(staticEvents);
 
-  const upcoming = events.filter((e) => e.isUpcoming);
-  const past = events.filter((e) => !e.isUpcoming);
+  useEffect(() => {
+    EventService.getPublishedEvents()
+      .then((remote) => {
+        if (remote && remote.length > 0) {
+          setEventList(remote);
+        }
+      })
+      .catch(() => {
+        // Keep static fallback if backend is unreachable
+      });
+  }, []);
+
+  const upcoming = eventList.filter((e) => e.isUpcoming);
+  const past = eventList.filter((e) => !e.isUpcoming);
 
   const filtered = (showPast ? past : upcoming).filter(
     (e) => filter === "all" || e.category === filter

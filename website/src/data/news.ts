@@ -1,20 +1,39 @@
+import type { Announcement } from "@/services/announcement.service";
+
 export interface NewsArticle {
-  id: number;
+  id: string | number;
   title: string;
-  titleHi: string;
+  titleHi?: string | null;
   excerpt: string;
-  excerptHi?: string;
+  excerptHi?: string | null;
   content: string;
-  contentHi?: string;
+  contentHi?: string | null;
   date: string;
   author: string;
   category: "announcement" | "press" | "notice" | "achievement" | "general";
-  image: string;
+  image?: string | null;
   slug: string;
   featured: boolean;
 }
 
-// No news or announcements have been supplied or verified by the Mahasabha
-// office yet. The news feature (listing page, detail route, cards) stays in
-// place and will publish real records as soon as owner-provided data is added.
+export function mapAnnouncementToArticle(a: Announcement): NewsArticle {
+  return {
+    id: a.id,
+    slug: a.slug || a.id,
+    title: a.title,
+    titleHi: a.titleHi || a.title,
+    excerpt:
+      a.excerpt ||
+      (a.content.length > 180 ? `${a.content.slice(0, 180)}...` : a.content),
+    excerptHi: a.excerptHi || a.contentHi?.slice(0, 180) || null,
+    content: a.content,
+    contentHi: a.contentHi || null,
+    date: a.createdAt,
+    author: a.author || "Mahasabha Secretariat",
+    category: a.category || "announcement",
+    image: a.image || null,
+    featured: Boolean(a.featured),
+  };
+}
+
 export const newsArticles: NewsArticle[] = [];

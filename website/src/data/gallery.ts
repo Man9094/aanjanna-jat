@@ -1,26 +1,30 @@
 export interface GalleryImage {
-  id: number;
+  id: string | number;
   src: string;
   alt: string;
-  category: "events" | "heritage" | "cultural" | "sports" | "community" | "historical";
+  category:
+    | "events"
+    | "heritage"
+    | "cultural"
+    | "sports"
+    | "community"
+    | "historical";
   title: string;
-  date?: string;
+  titleHi?: string | null;
+  date?: string | null;
   width: number;
   height: number;
 }
 
 export interface GalleryAlbum {
-  id: number;
+  id: string | number;
   title: string;
-  titleHi: string;
+  titleHi?: string | null;
   cover: string;
-  count: number;
+  count?: number;
   category: string;
-  date: string;
+  date?: string | null;
 }
 
-// No photographs have been supplied or verified by the Mahasabha office yet.
-// The gallery feature (album filters, lightbox) stays in place and will show
-// real photographs as soon as owner-provided images are added here.
 export const galleryImages: GalleryImage[] = [];
 export const galleryAlbums: GalleryAlbum[] = [];

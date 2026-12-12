@@ -34,18 +34,15 @@ export default function HeroSection() {
     },
   };
 
-  // Divide the 233 Anjana Chaudhary Samaj Gotras across 6 vertical ambient columns
+  // Divide representative Anjana Chaudhary Samaj Gotras across 6 lightweight ambient columns
   const colCount = 6;
-  const colSize = Math.ceil(anjanaChaudharyGotras.length / colCount);
+  const colSize = 20;
   const columns = Array.from({ length: colCount }, (_, colIndex) => {
-    const slice = anjanaChaudharyGotras.slice(colIndex * colSize, (colIndex + 1) * colSize);
-    // Pad to ensure all columns have equal length
-    const padded =
-      slice.length < colSize
-        ? [...slice, ...anjanaChaudharyGotras.slice(0, colSize - slice.length)]
-        : slice;
+    const start = (colIndex * colSize) % anjanaChaudharyGotras.length;
+    const base = Array.from({ length: colSize }, (_, idx) => {
+      return anjanaChaudharyGotras[(start + idx) % anjanaChaudharyGotras.length];
+    });
     // 2 identical halves for seamless translateY(0%) to translateY(-50%) infinite continuous loop
-    const base = padded;
     return [...base, ...base];
   });
 

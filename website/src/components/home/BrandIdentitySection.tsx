@@ -96,7 +96,7 @@ export default function BrandIdentitySection() {
                 alt="Anjana Jat Mahasabha Official Brand Identity Kit"
                 width={1200}
                 height={1200}
-                priority
+                loading="lazy"
                 className="object-contain w-full h-full rounded-lg transition-transform duration-300 group-hover:scale-[1.01]"
               />
             </div>

@@ -21,6 +21,15 @@ export class PaymentController {
     }
   }
 
+  static async listOrders(_req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await PaymentService.listDonationOrders();
+      return sendSuccess(res, result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
   static async submitUpi(req: Request, res: Response, next: NextFunction) {
     try {
       const ip =
@@ -34,7 +43,7 @@ export class PaymentController {
     }
   }
 
-  static async listUpi(req: Request, res: Response, next: NextFunction) {
+  static async listUpi(_req: Request, res: Response, next: NextFunction) {
     try {
       const result = await PaymentService.listUpiSubmissions();
       return sendSuccess(res, result);
@@ -52,7 +61,12 @@ export class PaymentController {
         req.admin!.id,
         note
       );
-      return sendSuccess(res, { submission: result }, 200, `UPI submission marked as ${status}`);
+      return sendSuccess(
+        res,
+        { submission: result },
+        200,
+        `UPI submission marked as ${status}`
+      );
     } catch (err) {
       next(err);
     }
@@ -60,9 +74,13 @@ export class PaymentController {
 
   static async webhook(req: Request, res: Response, next: NextFunction) {
     try {
-      const signature = req.headers["x-razorpay-signature"] as string;
-      const rawBody = typeof req.body === "string" ? req.body : JSON.stringify(req.body);
-      const result = PaymentService.verifyWebhook(rawBody, signature);
+      const signature = req.headers["x-razorpay-signature"] as
+        | string
+        | undefined;
+      const rawBody =
+        req.rawBody ||
+        (typeof req.body === "string" ? req.body : JSON.stringify(req.body));
+      const result = await PaymentService.handleWebhook(rawBody, signature);
       return res.status(200).json(result);
     } catch (err) {
       next(err);
