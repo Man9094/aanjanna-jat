@@ -8,6 +8,18 @@ interface RateLimitRecord {
 
 const rateLimitMap = new Map<string, RateLimitRecord>();
 
+function getClientIp(req: Request): string {
+  return (
+    (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
+    req.socket.remoteAddress ||
+    "unknown"
+  );
+}
+
+function getRouteKey(req: Request): string {
+  return `${req.baseUrl}${req.path}`;
+}
+
 export function rateLimit(options: {
   windowMs?: number;
   maxRequests?: number;
@@ -18,12 +30,8 @@ export function rateLimit(options: {
   const message = options.message ?? "Too many requests. Please try again later.";
 
   return (req: Request, res: Response, next: NextFunction) => {
-    const ip =
-      (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
-      req.socket.remoteAddress ||
-      "unknown";
-
-    const key = `${req.path}:${ip}`;
+    const ip = getClientIp(req);
+    const key = `${getRouteKey(req)}:${ip}`;
     const now = Date.now();
 
     // Clean up memory occasionally
@@ -52,9 +60,7 @@ export function rateLimit(options: {
 }
 
 export function clearRateLimit(path: string, req: Request) {
-  const ip =
-    (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
-    req.socket.remoteAddress ||
-    "unknown";
+  const ip = getClientIp(req);
   rateLimitMap.delete(`${path}:${ip}`);
+  rateLimitMap.delete(`${getRouteKey(req)}:${ip}`);
 }

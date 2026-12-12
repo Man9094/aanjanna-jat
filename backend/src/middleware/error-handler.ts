@@ -2,21 +2,21 @@ import { Request, Response, NextFunction } from "express";
 import { AppError } from "../shared/errors/AppError";
 import { env } from "../config/env";
 
-interface PrismaLikeError extends Error {
+export interface PrismaLikeError extends Error {
   code?: string;
 }
 
-function isDatabaseConnectivityError(err: PrismaLikeError): boolean {
-  const code = err.code || "";
-  const msg = err.message || "";
+export function isDatabaseConnectivityError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const { code = "", message = "" } = err as PrismaLikeError;
   if (code === "P1001" || code === "P1002" || code === "P1017") {
     return true;
   }
   return (
     code === "P2010" &&
-    (msg.includes("Server selection timeout") ||
-      msg.includes("No available servers") ||
-      msg.includes("received fatal alert: InternalError"))
+    (message.includes("Server selection timeout") ||
+      message.includes("No available servers") ||
+      message.includes("received fatal alert: InternalError"))
   );
 }
 
