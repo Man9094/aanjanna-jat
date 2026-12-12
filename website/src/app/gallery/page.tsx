@@ -212,6 +212,8 @@ export default function GalleryPage() {
                     <img
                       src={img.src}
                       alt={img.alt || img.title}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                   )}
@@ -252,6 +254,8 @@ export default function GalleryPage() {
                     <img
                       src={album.cover}
                       alt={album.title}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                   )}

@@ -52,6 +52,8 @@ export default function GalleryPreview() {
                 <img
                   src={img.src}
                   alt={img.alt || img.title}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end p-4">
