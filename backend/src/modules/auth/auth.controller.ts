@@ -54,8 +54,8 @@ export class AuthController {
 
   static async me(req: Request, res: Response, next: NextFunction) {
     try {
-      const admin = await AuthService.getMe(req.admin!.id);
-      return sendSuccess(res, { admin });
+      // req.admin was already verified by authenticate middleware; avoid a duplicate DB round-trip.
+      return sendSuccess(res, { admin: req.admin });
     } catch (err) {
       next(err);
     }

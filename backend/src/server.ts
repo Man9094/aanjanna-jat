@@ -7,16 +7,19 @@ const server = app.listen(env.PORT, () => {
     `[Backend Server] Running on http://localhost:${env.PORT} in ${env.NODE_ENV} mode`
   );
 
-  // Verify database reachability asynchronously without blocking HTTP startup
-  prisma.$connect().catch((err: unknown) => {
-    const message = err instanceof Error ? err.message : String(err);
-    console.error("[Database Warning] Unable to connect to MongoDB Atlas:", message);
-    if (message.includes("InternalError") || message.includes("Server selection timeout")) {
-      console.error(
-        "[Database Hint] Confirm your MongoDB Atlas cluster is Active (not paused) and allow your current public IP (or 0.0.0.0/0 for dev) in Atlas -> Security -> Network Access."
-      );
-    }
-  });
+  // Pre-warm Prisma/MongoDB Atlas connection pool asynchronously without blocking HTTP startup
+  prisma
+    .$connect()
+    .then(() => prisma.admin.findFirst({ select: { id: true } }))
+    .catch((err: unknown) => {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("[Database Warning] Unable to connect to MongoDB Atlas:", message);
+      if (message.includes("InternalError") || message.includes("Server selection timeout")) {
+        console.error(
+          "[Database Hint] Confirm your MongoDB Atlas cluster is Active (not paused) and allow your current public IP (or 0.0.0.0/0 for dev) in Atlas -> Security -> Network Access."
+        );
+      }
+    });
 });
 
 // Graceful shutdown

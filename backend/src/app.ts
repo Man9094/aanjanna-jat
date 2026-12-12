@@ -3,6 +3,7 @@ import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { corsOptions } from "./config/cors";
+import { compressJson } from "./middleware/compress";
 import { errorHandler } from "./middleware/error-handler";
 import authRoutes from "./modules/auth/auth.routes";
 import adminRoutes from "./modules/admin/admin.routes";
@@ -49,6 +50,9 @@ app.use(
   })
 );
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
+
+// Gzip compression for JSON payloads >= 1 KB
+app.use(compressJson);
 
 // Health Check
 app.get("/api/health", (_req: Request, res: Response) => {

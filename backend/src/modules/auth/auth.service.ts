@@ -4,6 +4,8 @@ import { prisma } from "../../config/database";
 import { env } from "../../config/env";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
+import { invalidateAdminAuthCache } from "../../middleware/authenticate";
+import { invalidateCacheTags } from "../../shared/utils/cache";
 
 export class AuthService {
   static async login(identifierInput: string, passwordInput: string) {
@@ -110,6 +112,9 @@ export class AuthService {
       where: { id: adminId },
       data: { passwordHash: newHash },
     });
+
+    invalidateAdminAuthCache(adminId);
+    invalidateCacheTags("admins");
 
     await AuditService.log({
       action: "ADMIN_PASSWORD_CHANGED",
