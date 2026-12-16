@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { requireAdmin } from "@/services/admin-session";
+import { requireAdmin, getBackendInternalUrl } from "@/services/admin-session";
 import { DirectoryLocation } from "@/services/directory.service";
 import DirectoryClient from "./DirectoryClient";
 
@@ -12,8 +12,7 @@ export default async function AdminDirectoryPage() {
 
   const cookieStore = await cookies();
   const sessionToken = cookieStore.get("admin_session")?.value;
-  const apiUrl =
-    process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:5000";
+  const apiUrl = getBackendInternalUrl();
 
   let locations: DirectoryLocation[] = [];
   let total = 0;

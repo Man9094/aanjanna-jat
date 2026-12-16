@@ -76,7 +76,7 @@ export default function CareersPage() {
                 : "Our career portal will connect community job seekers with employers and competitive exam mentors. Register below to be notified."}
             </p>
 
-            <div className="grid md:grid-cols-3 gap-6 mb-10 text-center">
+            <div className="grid md:grid-cols-3 gap-6 text-center">
               {features.map((f, i) => {
                 const title = language === "hi" ? f.titleHi : language === "gu" ? f.titleGu : f.titleEn;
                 const desc = language === "hi" ? f.descHi : language === "gu" ? f.descGu : f.descEn;
@@ -89,17 +89,6 @@ export default function CareersPage() {
                   </div>
                 );
               })}
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
-              <input
-                type="email"
-                placeholder={language === "hi" ? "सूचना पाने हेतु ईमेल दर्ज करें..." : language === "gu" ? "માહિતી માટે ઇમેઇલ દાખલ કરો..." : "Enter your email to get notified"}
-                className="w-full px-5 py-2.5 rounded-full bg-white border border-[#29211D]/15 text-[#29211D] placeholder:text-[#5C4E46]/60 focus:outline-none focus:border-[#B52A12] text-xs sm:text-sm"
-              />
-              <button className="px-6 py-2.5 rounded-full bg-[#B52A12] text-white font-bold text-xs sm:text-sm border border-[#D9A52B] shadow-sm hover:bg-[#8F1F0B] transition-all shrink-0 cursor-pointer">
-                {language === "hi" ? "सूचित करें" : language === "gu" ? "જાણ કરો" : "Notify Me"}
-              </button>
             </div>
           </motion.div>
         </div>

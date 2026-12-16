@@ -6,7 +6,7 @@ import { AppError } from "../shared/errors/AppError";
 
 export interface AuthenticatedAdmin {
   id: string;
-  email: string;
+  username: string;
   name: string;
   role: "SUPER_ADMIN" | "ADMIN" | "EDITOR" | "VIEWER";
 }
@@ -53,7 +53,7 @@ export async function authenticate(
       where: { id: decoded.id },
       select: {
         id: true,
-        email: true,
+        username: true,
         name: true,
         role: true,
         isActive: true,
@@ -66,7 +66,7 @@ export async function authenticate(
 
     req.admin = {
       id: admin.id,
-      email: admin.email,
+      username: admin.username || "admin",
       name: admin.name,
       role: admin.role as AuthenticatedAdmin["role"],
     };

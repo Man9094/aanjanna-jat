@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   LayoutDashboard,
   Users,
-  Compass,
   FolderTree,
   Calendar,
   Megaphone,
@@ -19,23 +18,24 @@ import {
 } from "lucide-react";
 import type { AdminRole } from "@/services/admin-session";
 import { AdminAuthService } from "@/services/admin-auth.service";
+import { useLanguage } from "@/context/LanguageContext";
+import type { TranslationKey } from "@/data/translations";
 
 interface NavItem {
-  label: string;
+  labelKey: TranslationKey;
   href: string;
   icon: React.ElementType;
   minRole: AdminRole;
 }
 
 const navItems: NavItem[] = [
-  { label: "Dashboard", href: "/admin", icon: LayoutDashboard, minRole: "VIEWER" },
-  { label: "Members", href: "/admin/members", icon: Users, minRole: "VIEWER" },
-  { label: "Gotras", href: "/admin/gotras", icon: Compass, minRole: "VIEWER" },
-  { label: "Directory", href: "/admin/directory", icon: FolderTree, minRole: "VIEWER" },
-  { label: "Events", href: "/admin/events", icon: Calendar, minRole: "EDITOR" },
-  { label: "Announcements", href: "/admin/announcements", icon: Megaphone, minRole: "EDITOR" },
-  { label: "Audit Logs", href: "/admin/audit-logs", icon: ScrollText, minRole: "SUPER_ADMIN" },
-  { label: "Settings", href: "/admin/settings", icon: Settings, minRole: "SUPER_ADMIN" },
+  { labelKey: "adminDashboard", href: "/admin", icon: LayoutDashboard, minRole: "VIEWER" },
+  { labelKey: "adminMembers", href: "/admin/members", icon: Users, minRole: "VIEWER" },
+  { labelKey: "adminAnnouncements", href: "/admin/announcements", icon: Megaphone, minRole: "EDITOR" },
+  { labelKey: "adminDirectory", href: "/admin/directory", icon: FolderTree, minRole: "VIEWER" },
+  { labelKey: "adminEvents", href: "/admin/events", icon: Calendar, minRole: "EDITOR" },
+  { labelKey: "adminAuditLogs", href: "/admin/audit-logs", icon: ScrollText, minRole: "SUPER_ADMIN" },
+  { labelKey: "adminSettings", href: "/admin/settings", icon: Settings, minRole: "SUPER_ADMIN" },
 ];
 
 const ROLE_HIERARCHY: AdminRole[] = ["VIEWER", "EDITOR", "ADMIN", "SUPER_ADMIN"];
@@ -46,7 +46,7 @@ function hasAccess(userRole: AdminRole, minRole: AdminRole): boolean {
 
 export default function AdminSidebar({ role }: { role: AdminRole }) {
   const pathname = usePathname();
-  const router = useRouter();
+  const { t } = useLanguage();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -61,8 +61,7 @@ export default function AdminSidebar({ role }: { role: AdminRole }) {
     } catch {
       // Ignore network errors on logout
     } finally {
-      router.push("/admin/login");
-      router.refresh();
+      window.location.href = "/admin";
     }
   };
 
@@ -75,7 +74,7 @@ export default function AdminSidebar({ role }: { role: AdminRole }) {
         </div>
         <div className="min-w-0">
           <h2 className="text-sm font-bold text-[#1a1a1a] tracking-tight truncate">
-            Admin Panel
+            {t("adminPanel")}
           </h2>
           <p className="text-[10px] text-[#8B1E1E] font-semibold tracking-wide uppercase truncate">
             Anjana Jat Mahasabha
@@ -103,7 +102,7 @@ export default function AdminSidebar({ role }: { role: AdminRole }) {
               }`}
             >
               <item.icon size={18} className={isActive ? "text-[#C8A24A]" : "shrink-0"} />
-              <span className="truncate">{item.label}</span>
+              <span className="truncate">{t(item.labelKey)}</span>
             </Link>
           );
         })}
@@ -115,10 +114,10 @@ export default function AdminSidebar({ role }: { role: AdminRole }) {
           <button
             type="submit"
             disabled={isLoggingOut}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#555] transition-all hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#555] transition-all hover:bg-red-50 hover:text-red-700 disabled:opacity-50 cursor-pointer"
           >
             <LogOut size={18} className="shrink-0" />
-            <span>{isLoggingOut ? "Signing out..." : "Sign Out"}</span>
+            <span>{isLoggingOut ? t("adminSigningOut") : t("adminSignOut")}</span>
           </button>
         </form>
       </div>

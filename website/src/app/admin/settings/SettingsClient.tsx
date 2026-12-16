@@ -48,6 +48,7 @@ export default function SettingsClient({
 
   // New Admin creation (SUPER_ADMIN only)
   const [showCreateAdminModal, setShowCreateAdminModal] = useState(false);
+  const [newAdminUsername, setNewAdminUsername] = useState("");
   const [newAdminEmail, setNewAdminEmail] = useState("");
   const [newAdminName, setNewAdminName] = useState("");
   const [newAdminPassword, setNewAdminPassword] = useState("");
@@ -95,21 +96,23 @@ export default function SettingsClient({
 
   const handleCreateAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAdminEmail || !newAdminName || !newAdminPassword || adminLoading) return;
+    if (!newAdminUsername || !newAdminName || !newAdminPassword || adminLoading) return;
 
     setAdminLoading(true);
     setAdminError(null);
 
     try {
       await AdminAuthService.createAdminUser({
-        email: newAdminEmail.trim().toLowerCase(),
+        username: newAdminUsername.trim(),
+        email: newAdminEmail.trim().toLowerCase() || `${newAdminUsername.trim()}@aanjanajat.org`,
         name: newAdminName.trim(),
         password: newAdminPassword,
         role: newAdminRole,
       });
 
-      setAdminSuccess(`Created admin account for ${newAdminEmail}`);
+      setAdminSuccess(`Created admin account for @${newAdminUsername}`);
       setShowCreateAdminModal(false);
+      setNewAdminUsername("");
       setNewAdminEmail("");
       setNewAdminName("");
       setNewAdminPassword("");
@@ -145,7 +148,10 @@ export default function SettingsClient({
               </div>
               <div className="min-w-0">
                 <h3 className="text-lg font-bold text-[#1a1a1a]">{currentAdmin.name}</h3>
-                <p className="text-sm text-[#666]">{currentAdmin.email}</p>
+                <p className="text-sm text-[#666]">
+                  @{currentAdmin.username || "admin"}
+                  {currentAdmin.email ? ` • ${currentAdmin.email}` : ""}
+                </p>
                 <div className="mt-1.5 flex items-center gap-2">
                   <span
                     className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
@@ -329,7 +335,7 @@ export default function SettingsClient({
                   <div key={adm.id} className="py-2.5 flex items-center justify-between text-xs">
                     <div>
                       <p className="font-semibold text-[#1a1a1a]">{adm.name}</p>
-                      <p className="text-[11px] text-[#888]">{adm.email}</p>
+                      <p className="text-[11px] text-[#888]">@{adm.username || "admin"}</p>
                     </div>
                     <span
                       className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -363,6 +369,20 @@ export default function SettingsClient({
             )}
 
             <form onSubmit={handleCreateAdmin} className="mt-4 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#555] uppercase">
+                  Admin Username
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newAdminUsername}
+                  onChange={(e) => setNewAdminUsername(e.target.value)}
+                  placeholder="e.g. ramesh_admin"
+                  className="mt-1 w-full rounded-lg border border-[#E5DDD3] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
+                />
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-[#555] uppercase">
                   Full Name

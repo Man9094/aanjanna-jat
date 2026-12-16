@@ -157,19 +157,13 @@ body {
   border-bottom: 1px solid rgba(41, 33, 29, 0.1);
 }
 
-/* Text Gradients (Dignified Ceremonial) */
+/* Ceremonial Brand Text Utility (Solid Institutional Color) */
 .gradient-text {
-  background: linear-gradient(135deg, #B52A12 0%, #E66A16 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #B52A12;
 }
 
 .gradient-text-maroon {
-  background: linear-gradient(135deg, #B52A12 0%, #8F1F0B 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #8F1F0B;
 }
 
 /* Hover & Focus Interactions */
@@ -200,7 +194,59 @@ body {
 *:focus-visible {
   outline: 2px solid #B52A12;
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
+}
+
+/* ===== IPHONE-INSPIRED LIQUID GLASS NAVIGATION SYSTEM ===== */
+.liquid-glass-nav {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 251, 242, 0.82) 0%,
+    rgba(255, 249, 236, 0.72) 100%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
+  border-bottom: 1px solid rgba(217, 165, 43, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 4px 24px -8px rgba(41, 33, 29, 0.07);
+}
+
+.liquid-glass-nav-scrolled {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 251, 242, 0.92) 0%,
+    rgba(255, 249, 236, 0.85) 100%
+  );
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+  border-bottom: 1px solid rgba(217, 165, 43, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 12px 32px -12px rgba(41, 33, 29, 0.12);
+}
+
+.liquid-glass-panel {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 252, 246, 0.95) 0%,
+    rgba(255, 249, 236, 0.92) 100%
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 0 0 1px rgba(217, 165, 43, 0.24),
+    0 20px 48px -14px rgba(41, 33, 29, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.liquid-glass-pill {
+  background: rgba(255, 255, 255, 0.68);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(217, 165, 43, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 .font-display {
@@ -231,8 +277,8 @@ body {
 }
 
 @keyframes marqueeLeft {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-50%); }
+  0% { transform: translate3d(0%, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
 }
 
 .animate-marquee-up {
@@ -244,13 +290,25 @@ body {
 }
 
 .animate-marquee-left {
-  animation: marqueeLeft 48s linear infinite;
+  animation: marqueeLeft var(--marquee-duration, 44s) linear infinite;
+  will-change: transform;
 }
 
 .animate-marquee-up:hover,
 .animate-marquee-down:hover,
-.animate-marquee-left:hover {
+.marquee-group:hover .animate-marquee-left,
+.marquee-group:focus-within .animate-marquee-left,
+.marquee-paused .animate-marquee-left {
   animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-up,
+  .animate-marquee-down,
+  .animate-marquee-left {
+    animation: none !important;
+    transform: none !important;
+  }
 }
 
 /* Google Translate Overrides */

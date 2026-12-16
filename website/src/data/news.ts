@@ -2,10 +2,13 @@ export interface NewsArticle {
   id: number;
   title: string;
   titleHi: string;
+  titleGu?: string;
   excerpt: string;
   excerptHi?: string;
+  excerptGu?: string;
   content: string;
   contentHi?: string;
+  contentGu?: string;
   date: string;
   author: string;
   category: "announcement" | "press" | "notice" | "achievement" | "general";

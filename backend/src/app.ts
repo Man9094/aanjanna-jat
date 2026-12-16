@@ -16,6 +16,9 @@ import eventRoutes from "./modules/events/event.routes";
 
 export const app = express();
 
+// Trust first reverse proxy hop (Nginx, Vercel, Render, Railway)
+app.set("trust proxy", 1);
+
 // Security Headers via Helmet
 app.use(helmet());
 
@@ -34,8 +37,8 @@ app.use(cors(corsOptions));
 app.use(cookieParser());
 
 // Body Parsers
-app.use(express.json({ limit: "2mb" }));
-app.use(express.urlencoded({ extended: true, limit: "2mb" }));
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 // Health Check
 app.get("/api/health", (_req: Request, res: Response) => {

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { requireAdmin } from "@/services/admin-session";
+import { getAdminSession } from "@/services/admin-session";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminHeader from "@/components/admin/AdminHeader";
+import AdminRealtimeWatcher from "@/components/admin/AdminRealtimeWatcher";
 
 export const metadata: Metadata = {
   title: {
@@ -16,8 +17,16 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Authoritative server-side auth check via backend API
-  const admin = await requireAdmin();
+  const admin = await getAdminSession();
+
+  // If unauthenticated, render a clean shell for the login view without admin chrome
+  if (!admin) {
+    return (
+      <div className="admin-root min-h-screen bg-[#FAF9F7]">
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className="admin-root flex min-h-screen bg-[#FAF9F7]">
@@ -28,6 +37,7 @@ export default async function AdminLayout({
           {children}
         </main>
       </div>
+      <AdminRealtimeWatcher />
     </div>
   );
 }

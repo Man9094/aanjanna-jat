@@ -14,7 +14,7 @@ export function rateLimit(options: {
   message?: string;
 } = {}) {
   const windowMs = options.windowMs ?? 15 * 60 * 1000; // default 15 minutes
-  const maxRequests = options.maxRequests ?? 5; // default 5 attempts
+  const maxRequests = options.maxRequests ?? (process.env.NODE_ENV === "production" ? 10 : 100);
   const message = options.message ?? "Too many requests. Please try again later.";
 
   return (req: Request, res: Response, next: NextFunction) => {
@@ -23,7 +23,8 @@ export function rateLimit(options: {
       req.socket.remoteAddress ||
       "unknown";
 
-    const key = `${req.path}:${ip}`;
+    const fullPath = (req.baseUrl || "") + req.path;
+    const key = `${fullPath}:${ip}`;
     const now = Date.now();
 
     // Clean up memory occasionally
@@ -57,4 +58,6 @@ export function clearRateLimit(path: string, req: Request) {
     req.socket.remoteAddress ||
     "unknown";
   rateLimitMap.delete(`${path}:${ip}`);
+  rateLimitMap.delete(`${req.path}:${ip}`);
+  rateLimitMap.delete(`${(req.baseUrl || "") + req.path}:${ip}`);
 }

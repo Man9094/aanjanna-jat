@@ -1,8 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import { LanguageProvider } from "@/context/LanguageContext";
+import { LanguageProvider, Language } from "@/context/LanguageContext";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+};
 
 export const metadata: Metadata = {
   title: {
@@ -29,11 +36,6 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://aanjanajatmahasabha.org"),
   alternates: {
     canonical: "https://aanjanajatmahasabha.org",
-    languages: {
-      "hi-IN": "https://aanjanajatmahasabha.org",
-      "en-IN": "https://aanjanajatmahasabha.org/en",
-      "gu-IN": "https://aanjanajatmahasabha.org/gu",
-    },
   },
   openGraph: {
     type: "website",
@@ -43,12 +45,12 @@ export const metadata: Metadata = {
     siteName: "Anjana Jat Mahasabha",
     title: "Anjana Jat Mahasabha | Official Community Portal",
     description:
-      "Official community portal of Anjana Jat Mahasabha. Verified membership identity cards, regional village directory, and authentic historical records.",
+      "Official community portal of Anjana Jat Mahasabha. Digital membership identity cards, Gotra registry, community announcements, and heritage records.",
     images: [
       {
         url: "/images/brand-identity-kit.jpg",
-        width: 1200,
-        height: 1200,
+        width: 1024,
+        height: 1024,
         alt: "Anjana Jat Mahasabha Official Brand Identity Kit",
       },
     ],
@@ -56,7 +58,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Anjana Jat Mahasabha | Official Community Portal",
-    description: "Together we have strength, organization brings prosperity. Jai Aanjana Jat!",
+    description: "Together we have strength, organization brings prosperity. Jai Anjana Jat.",
     images: ["/images/brand-identity-kit.jpg"],
   },
   robots: {
@@ -71,11 +73,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const cookieStore = await cookies();
+  const rawLang = cookieStore.get("app_language")?.value;
+  const initialLang: Language = (rawLang && ["gu", "hi", "en"].includes(rawLang)) ? (rawLang as Language) : "hi";
   const organizationSchema = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -86,29 +91,19 @@ export default function RootLayout({
     image: "https://aanjanajatmahasabha.org/images/brand-identity-kit.jpg",
     description:
       "आँजणा जाट महासभा समाज की एकता, सम्मान, कृषि स्वाभिमान, संस्कृति और विकास का आधिकारिक अखिल भारतीय संगठन है।",
-    slogan: "साथ हैं तो शक्ति हैं, संगठन है तो समृद्धि है. जय आँजणा जाट!",
+    slogan: "साथ हैं तो शक्ति है, संगठन है तो समृद्धि है। जय आँजणा जाट",
     foundingLocation: {
       "@type": "Place",
       name: "Rajasthan, Gujarat & Madhya Pradesh, India",
     },
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: "Anjana Bhawan, Gandhi Nagar",
-      addressLocality: "Jaipur",
-      addressRegion: "Rajasthan",
-      postalCode: "302015",
-      addressCountry: "IN",
-    },
     contactPoint: {
       "@type": "ContactPoint",
       telephone: "+91-8788594494",
-      contactType: "customer service",
+      contactType: "community support",
       availableLanguage: ["Hindi", "Gujarati", "English"],
     },
     sameAs: [
-      "https://www.facebook.com/aanjanajatmahasabha",
       "https://www.instagram.com/aanjanajatmahasabha",
-      "https://www.youtube.com/@aanjanajatmahasabha",
     ],
   };
 
@@ -125,21 +120,28 @@ export default function RootLayout({
       {
         "@type": "ListItem",
         position: 2,
-        name: "Membership ID",
+        name: "Membership Card",
         item: "https://aanjanajatmahasabha.org/membership",
       },
       {
         "@type": "ListItem",
         position: 3,
-        name: "Brand Heritage",
+        name: "About Us",
         item: "https://aanjanajatmahasabha.org/about",
+      },
+      {
+        "@type": "ListItem",
+        position: 4,
+        name: "Gallery",
+        item: "https://aanjanajatmahasabha.org/gallery",
       },
     ],
   };
 
   return (
-    <html lang="hi" className="h-full bg-[#FFF9EC]" suppressHydrationWarning>
+    <html lang={initialLang} className="h-full bg-[#FFF9EC] overflow-x-hidden" suppressHydrationWarning>
       <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
         <link rel="icon" href="/logo.png" type="image/png" />
         <link rel="apple-touch-icon" href="/logo.png" />
         <link rel="manifest" href="/manifest.json" />
@@ -163,8 +165,8 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#FFF9EC] text-[#29211D] font-poppins antialiased selection:bg-[#B52A12]/15 selection:text-[#B52A12]">
-        <LanguageProvider>
+      <body className="min-h-full flex flex-col bg-[#FFF9EC] text-[#29211D] font-poppins antialiased selection:bg-[#B52A12]/15 selection:text-[#B52A12] overflow-x-hidden">
+        <LanguageProvider initialLanguage={initialLang}>
           <Navbar />
           <main className="flex-1" id="main-content">{children}</main>
           <Footer />

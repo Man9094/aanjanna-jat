@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -17,62 +17,128 @@ import {
 } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
 import { aanjanaGotras } from "@/data/gotras";
-import { QRCodeCanvas } from "qrcode.react";
 import { MemberService } from "@/services/member.service";
 import { useLanguage } from "@/context/LanguageContext";
+import LanguageTranslator from "@/components/layout/LanguageTranslator";
 
 const PREPARE_MS = 800;
 const DOWNLOAD_FEEDBACK_MS = 2200;
 
-const RING_LENGTH = 88;
-const TICK_LENGTH = 22;
-
-function DrawingCheck() {
-  return (
-    <svg
-      width={28}
-      height={28}
-      viewBox="0 0 32 32"
-      fill="none"
-      className="shrink-0 text-[#B52A12]"
-      aria-hidden="true"
-    >
-      <circle
-        cx="16"
-        cy="16"
-        r="14"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeDasharray={RING_LENGTH}
-        strokeDashoffset={RING_LENGTH}
-        style={{
-          animation: "drawCheck 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards",
-        }}
-      />
-      <path
-        d="M10.5 16.4l3.8 3.8 7.6-8.6"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeDasharray={TICK_LENGTH}
-        strokeDashoffset={TICK_LENGTH}
-        style={{
-          animation: "drawCheck 320ms cubic-bezier(0.22, 1, 0.36, 1) 340ms forwards",
-        }}
-      />
-    </svg>
-  );
+function getFormattedToday(): string {
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, "0");
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const yyyy = now.getFullYear();
+  return `${dd}-${mm}-${yyyy}`;
 }
+
+const emptySubscribe = () => () => {};
+
+const cardI18n = {
+  hi: {
+    title: "आँजणा जाट महासभा",
+    titleEn: "ANJANA JAT MAHASABHA",
+    tagline: "एकता • सम्मान • समाज सेवा",
+    memberIdLabel: "सदस्य क्रमांक (MEMBER ID)",
+    memberIdShort: "सदस्य क्रमांक",
+    photoPlaceholder: "पासपोर्ट फ़ोटो",
+    nameLabel: "नाम :",
+    fatherLabel: "पिता/पति :",
+    gotraLabel: "गोत्र :",
+    villageLabel: "ग्राम :",
+    districtLabel: "जिला :",
+    desigLabel: "पद :",
+    memberIdFieldLabel: "क्रमांक :",
+    issueDateFieldLabel: "दिनांक :",
+    verifiedTitle: "पंजीकृत सदस्यता",
+    verifiedSub: "आँजणा जाट महासभा",
+    signTitle: "अधिकृत हस्ताक्षर",
+    signRole: "महासचिव",
+    signRoleFull: "महासचिव, आँजणा जाट महासभा",
+    motto: "साथ हैं तो शक्ति हैं, संगठन है तो समृद्धि है",
+    mottoSub: "• PRESERVING HERITAGE • EMPOWERING SOCIETY •",
+    officialBadge: "आधिकारिक सदस्यता पहचान पत्र",
+    defaultName: "रामसिंहजी आँजणा",
+    defaultFather: "भंवरलालजी",
+    defaultGotra: "उपलाना",
+    defaultVillage: "खींवदी खेड़ा",
+    defaultDistrict: "जोधपुर",
+    defaultDesig: "सक्रिय सदस्य",
+    officialSeal: "आधिकारिक मोहर",
+  },
+  gu: {
+    title: "આંજણા જાટ મહાસભા",
+    titleEn: "ANJANA JAT MAHASABHA",
+    tagline: "એકતા • સન્માન • સમાજ સેવા",
+    memberIdLabel: "સભ્ય ક્રમાંક (MEMBER ID)",
+    memberIdShort: "સભ્ય ક્રમાંક",
+    photoPlaceholder: "પાસપોર્ટ ફોટો",
+    nameLabel: "નામ :",
+    fatherLabel: "પિતા/પતિ :",
+    gotraLabel: "ગોત્ર :",
+    villageLabel: "ગામ :",
+    districtLabel: "જિલ્લો :",
+    desigLabel: "હોદ્દો :",
+    memberIdFieldLabel: "ક્રમાંક :",
+    issueDateFieldLabel: "તારીખ :",
+    verifiedTitle: "નોંધાયેલ સભ્યપદ",
+    verifiedSub: "આંજણા જાટ મહાસભા",
+    signTitle: "અધિકૃત સહી",
+    signRole: "મહામંત્રી",
+    signRoleFull: "મહામંત્રી, આંજણા જાટ મહાસભા",
+    motto: "સાથે છીએ તો શક્તિ છે, સંગઠન છે તો સમૃદ્ધિ છે",
+    mottoSub: "• PRESERVING HERITAGE • EMPOWERING SOCIETY •",
+    officialBadge: "સત્તાવાર સભ્યપદ ઓળખપત્ર",
+    defaultName: "રામસિંહજી આંજણા",
+    defaultFather: "ભંવરલાલજી",
+    defaultGotra: "ઉપલાના",
+    defaultVillage: "ખીંવદી ખેડા",
+    defaultDistrict: "જોધપુર",
+    defaultDesig: "સક્રિય સભ્ય",
+    officialSeal: "સત્તાવાર મોહર",
+  },
+  en: {
+    title: "ANJANA JAT MAHASABHA",
+    titleEn: "आँजणा जाट महासभा",
+    tagline: "UNITY • RESPECT • COMMUNITY SERVICE",
+    memberIdLabel: "MEMBER ID",
+    memberIdShort: "MEMBER ID",
+    photoPlaceholder: "Member Photo",
+    nameLabel: "Name :",
+    fatherLabel: "Father/Spouse :",
+    gotraLabel: "Gotra :",
+    villageLabel: "Village :",
+    districtLabel: "District :",
+    desigLabel: "Designation :",
+    memberIdFieldLabel: "Member ID :",
+    issueDateFieldLabel: "Issue Date :",
+    verifiedTitle: "Registered Member",
+    verifiedSub: "Anjana Jat Mahasabha",
+    signTitle: "Authorized Signatory",
+    signRole: "General Secretary",
+    signRoleFull: "General Secretary, Anjana Jat Mahasabha",
+    motto: "Strength in Unity, Prosperity in Community",
+    mottoSub: "• PRESERVING HERITAGE • EMPOWERING SOCIETY •",
+    officialBadge: "OFFICIAL MEMBERSHIP BADGE",
+    defaultName: "Ramsinghji Anjana",
+    defaultFather: "Bhanwarlalji",
+    defaultGotra: "Uplana",
+    defaultVillage: "Kheemvdi Kheda",
+    defaultDistrict: "Jodhpur",
+    defaultDesig: "Active Member",
+    officialSeal: "Official Seal",
+  },
+};
 
 export default function MembershipPageClient() {
   const { language, t } = useLanguage();
+  const labels = cardI18n[language] || cardI18n.hi;
+
   const [formData, setFormData] = useState({
     name: "",
     fatherOrSpouse: "",
     village: "",
-    gotra: "",
+    gotra: "उपलाना",
     district: "",
     state: "Rajasthan",
     designation: "सक्रिय सदस्य",
@@ -82,8 +148,40 @@ export default function MembershipPageClient() {
     other: "",
   });
 
+  const selectedGotraObj = aanjanaGotras.find(
+    (g) =>
+      g.hi === formData.gotra ||
+      g.gu === formData.gotra ||
+      g.en.toLowerCase() === formData.gotra.toLowerCase() ||
+      g.id === formData.gotra
+  );
+
+  const displayedGotra = formData.gotra
+    ? language === "gu" && selectedGotraObj
+      ? selectedGotraObj.gu
+      : language === "en" && selectedGotraObj
+      ? selectedGotraObj.en
+      : selectedGotraObj?.hi || formData.gotra
+    : labels.defaultGotra;
+
+  const designationMap: Record<string, { hi: string; gu: string; en: string }> = {
+    "सक्रिय सदस्य": { en: "Active Member", hi: "सक्रिय सदस्य", gu: "સક્રિય સભ્ય" },
+    "प्रदेश सचिव": { en: "State Secretary", hi: "प्रदेश सचिव", gu: "પ્રદેશ સચિવ" },
+    "जिला अध्यक्ष": { en: "District President", hi: "जिला अध्यक्ष", gu: "જિલ્લા પ્રમુખ" },
+    "तहसील अध्यक्ष": { en: "Tehsil President", hi: "तहसील अध्यक्ष", gu: "તાલુકા પ્રમુખ" },
+    "युवा प्रतिनिधि": { en: "Youth Representative", hi: "युवा प्रतिनिधि", gu: "યુવા પ્રતિનિધિ" },
+    "महिला प्रतिनिधि": { en: "Women Representative", hi: "महिला प्रतिनिधि", gu: "મહિલા પ્રતિનિધિ" },
+    "संरक्षक": { en: "Patron", hi: "संरक्षक", gu: "વાલી / સંરક્ષક" },
+    "समाजसेवी": { en: "Social Worker", hi: "समाजसेवी", gu: "સમાજસેવક" },
+  };
+
+  const displayedDesignation = formData.designation
+    ? designationMap[formData.designation]?.[language] || formData.designation
+    : labels.defaultDesig;
+
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [applicationStatus, setApplicationStatus] = useState<"PENDING" | "APPROVED" | null>(null);
   const [memberId, setMemberId] = useState("AJM-2026-0745");
   const [isGenerating, setIsGenerating] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
@@ -100,8 +198,8 @@ export default function MembershipPageClient() {
   const downloadTimer = useRef<number | null>(null);
   const reduceMotion = useReducedMotion();
 
-  // Official Membership Issue Date
-  const issueDate = "22-09-2026";
+  // Dynamic issue date formatted as DD-MM-YYYY (hydration-safe via useSyncExternalStore)
+  const issueDate = useSyncExternalStore(emptySubscribe, getFormattedToday, () => "—");
 
   useEffect(() => {
     return () => {
@@ -172,6 +270,7 @@ export default function MembershipPageClient() {
         village: formData.village,
         district: formData.district,
         state: formData.state,
+        designation: formData.designation || undefined,
         occupation: formData.occupation || undefined,
         bloodGroup: formData.bloodGroup || undefined,
         contact: formData.contact,
@@ -181,6 +280,7 @@ export default function MembershipPageClient() {
       if (result?.data?.memberId) {
         setMemberId(result.data.memberId);
       }
+      setApplicationStatus(result?.data?.status === "APPROVED" ? "APPROVED" : "PENDING");
       setSubmitted(true);
 
       cardSectionRef.current?.scrollIntoView({
@@ -193,9 +293,10 @@ export default function MembershipPageClient() {
         setCardPhase("ready");
         setIsSubmitting(false);
       }, PREPARE_MS);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : null;
       setFormError(
-        err?.message ||
+        errorMessage ||
           t({
             en: "An error occurred while submitting. Please try again.",
             hi: "आवेदन जमा करने में समस्या हुई। कृपया पुनः प्रयास करें।",
@@ -287,16 +388,16 @@ export default function MembershipPageClient() {
         // Header Titles
         ctx.textAlign = "left";
         ctx.fillStyle = "#B52A12";
-        ctx.font = "bold 36px sans-serif";
-        ctx.fillText("आँजणा जाट महासभा", 165, 96);
+        ctx.font = "bold 36px 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Cinzel', sans-serif";
+        ctx.fillText(labels.title, 165, 96);
 
         ctx.fillStyle = "#29211D";
-        ctx.font = "bold 18px sans-serif";
-        ctx.fillText("ANJANA JAT MAHASABHA", 165, 126);
+        ctx.font = "bold 18px 'Poppins', 'Noto Sans Gujarati', sans-serif";
+        ctx.fillText(labels.titleEn, 165, 126);
 
         ctx.fillStyle = "#E66A16";
-        ctx.font = "bold 15px sans-serif";
-        ctx.fillText("एकता • सम्मान • समाज सेवा", 165, 154);
+        ctx.font = "bold 15px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+        ctx.fillText(labels.tagline, 165, 154);
 
         // Header Gold Accent Hairline
         ctx.strokeStyle = "#D9A52B";
@@ -346,17 +447,17 @@ export default function MembershipPageClient() {
           ctx.fillText(initial, photoX + photoW / 2, photoY + 136);
 
           ctx.fillStyle = "#5C4E46";
-          ctx.font = "bold 15px sans-serif";
-          ctx.fillText("Member Photo", photoX + photoW / 2, photoY + 220);
+          ctx.font = "bold 15px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+          ctx.fillText(labels.photoPlaceholder, photoX + photoW / 2, photoY + 220);
         }
 
         // Member ID box directly below photo
         ctx.fillStyle = "#B52A12";
         ctx.fillRect(photoX, photoY + photoH + 12, photoW, 56);
         ctx.fillStyle = "#D9A52B";
-        ctx.font = "bold 12px sans-serif";
+        ctx.font = "bold 12px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("सदस्य क्रमांक (MEMBER ID)", photoX + photoW / 2, photoY + photoH + 32);
+        ctx.fillText(labels.memberIdLabel, photoX + photoW / 2, photoY + photoH + 32);
         ctx.fillStyle = "#FFFFFF";
         ctx.font = "bold 20px monospace";
         ctx.fillText(memberId, photoX + photoW / 2, photoY + photoH + 56);
@@ -367,24 +468,24 @@ export default function MembershipPageClient() {
         const fieldLineHeight = 44;
 
         const fields = [
-          { label: "नाम :", val: formData.name || "रामसिंहजी आँजणा" },
-          { label: "पिता/पति :", val: formData.fatherOrSpouse || "भंवरलालजी" },
-          { label: "गोत्र :", val: formData.gotra || "राठौड़" },
-          { label: "ग्राम :", val: formData.village || "खींवदी खेड़ा" },
-          { label: "जिला :", val: formData.district || "जोधपुर" },
-          { label: "पद :", val: formData.designation || "सक्रिय सदस्य" },
-          { label: "सदस्य क्रमांक :", val: memberId },
-          { label: "जारी दिनांक :", val: issueDate },
+          { label: labels.nameLabel, val: formData.name || labels.defaultName },
+          { label: labels.fatherLabel, val: formData.fatherOrSpouse || labels.defaultFather },
+          { label: labels.gotraLabel, val: displayedGotra },
+          { label: labels.villageLabel, val: formData.village || labels.defaultVillage },
+          { label: labels.districtLabel, val: formData.district || labels.defaultDistrict },
+          { label: labels.desigLabel, val: displayedDesignation },
+          { label: labels.memberIdFieldLabel, val: memberId },
+          { label: labels.issueDateFieldLabel, val: issueDate },
         ];
 
         fields.forEach((f) => {
           ctx.textAlign = "left";
           ctx.fillStyle = "#5C4E46";
-          ctx.font = "bold 17px sans-serif";
+          ctx.font = "bold 17px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
           ctx.fillText(f.label, startFieldX, fieldY);
 
           ctx.fillStyle = "#29211D";
-          ctx.font = "bold 19px sans-serif";
+          ctx.font = "bold 19px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
           ctx.fillText(f.val, startFieldX + 130, fieldY);
 
           fieldY += fieldLineHeight;
@@ -398,29 +499,30 @@ export default function MembershipPageClient() {
         ctx.lineTo(canvas.width - 30, 605);
         ctx.stroke();
 
-        // Verification & Signatory Section
-        const qrBoxX = 55;
-        const qrBoxY = 635;
-        const qrSize = 190;
+        // Left: Official Registry Reference Block (No broken external QR link)
+        const refBoxX = 55;
+        const refBoxY = 660;
+        const refBoxW = 240;
+        const refBoxH = 140;
 
-        const qrCanvas = document.getElementById("member-qr-canvas") as HTMLCanvasElement | null;
-        if (qrCanvas) {
-          ctx.fillStyle = "#FFFFFF";
-          ctx.fillRect(qrBoxX, qrBoxY, qrSize, qrSize);
-          ctx.strokeStyle = "#B52A12";
-          ctx.lineWidth = 2;
-          ctx.strokeRect(qrBoxX, qrBoxY, qrSize, qrSize);
-          ctx.drawImage(qrCanvas, qrBoxX + 10, qrBoxY + 10, qrSize - 20, qrSize - 20);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(refBoxX, refBoxY, refBoxW, refBoxH);
+        ctx.strokeStyle = "#D9A52B";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(refBoxX, refBoxY, refBoxW, refBoxH);
 
-          ctx.fillStyle = "#B52A12";
-          ctx.font = "bold 14px sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText("डिजिटल सत्यापन", qrBoxX + qrSize / 2, qrBoxY + qrSize + 22);
+        ctx.fillStyle = "#B52A12";
+        ctx.font = "bold 16px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(labels.verifiedTitle, refBoxX + refBoxW / 2, refBoxY + 42);
 
-          ctx.fillStyle = "#5C4E46";
-          ctx.font = "11px sans-serif";
-          ctx.fillText("SCAN TO VERIFY", qrBoxX + qrSize / 2, qrBoxY + qrSize + 38);
-        }
+        ctx.fillStyle = "#29211D";
+        ctx.font = "bold 18px monospace";
+        ctx.fillText(memberId, refBoxX + refBoxW / 2, refBoxY + 78);
+
+        ctx.fillStyle = "#5C4E46";
+        ctx.font = "13px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+        ctx.fillText(labels.verifiedSub, refBoxX + refBoxW / 2, refBoxY + 112);
 
         // Right: Official Circular Seal Stamp & Authorized Signatory
         const stampX = 520;
@@ -442,9 +544,9 @@ export default function MembershipPageClient() {
           ctx.restore();
 
           ctx.fillStyle = "#B52A12";
-          ctx.font = "bold 13px sans-serif";
+          ctx.font = "bold 13px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText("आधिकारिक मोहर", stampX, stampY + stampRadius + 20);
+          ctx.fillText(labels.officialSeal, stampX, stampY + stampRadius + 20);
         }
 
         // Signatory Line
@@ -457,23 +559,23 @@ export default function MembershipPageClient() {
         ctx.stroke();
 
         ctx.fillStyle = "#B52A12";
-        ctx.font = "bold 16px sans-serif";
+        ctx.font = "bold 16px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("अधिकृत हस्ताक्षर", stampX, sigLineY + 24);
+        ctx.fillText(labels.signTitle, stampX, sigLineY + 24);
 
         ctx.fillStyle = "#5C4E46";
-        ctx.font = "13px sans-serif";
-        ctx.fillText("महासचिव, आँजणा जाट महासभा", stampX, sigLineY + 44);
+        ctx.font = "13px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+        ctx.fillText(labels.signRoleFull, stampX, sigLineY + 44);
 
         // Motto Ribbon
         ctx.fillStyle = "#B52A12";
-        ctx.font = "bold 17px sans-serif";
+        ctx.font = "bold 17px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("साथ हैं तो शक्ति हैं, संगठन है तो समृद्धि है", canvas.width / 2, 1085);
+        ctx.fillText(labels.motto, canvas.width / 2, 1085);
 
         ctx.fillStyle = "#D9A52B";
         ctx.font = "bold 13px sans-serif";
-        ctx.fillText("• PRESERVING HERITAGE • EMPOWERING SOCIETY •", canvas.width / 2, 1110);
+        ctx.fillText(labels.mottoSub, canvas.width / 2, 1110);
 
         // Bottom Kesari Red Solid Banner
         const footerH = 100;
@@ -485,15 +587,29 @@ export default function MembershipPageClient() {
         ctx.fillStyle = "#D9A52B";
         ctx.fillRect(0, footerY, canvas.width, 4);
 
-        // Devanagari Footer Title
+        // Footer Title
         ctx.fillStyle = "#FFFFFF";
-        ctx.font = "bold 34px sans-serif";
+        ctx.font = "bold 34px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("आँजणा जाट महासभा", canvas.width / 2, footerY + 54);
+        ctx.fillText(labels.title, canvas.width / 2, footerY + 54);
 
         ctx.fillStyle = "#FFF9EC";
-        ctx.font = "bold 13px sans-serif";
-        ctx.fillText("ANJANA JAT MAHASABHA • OFFICIAL MEMBERSHIP BADGE", canvas.width / 2, footerY + 82);
+        ctx.font = "bold 13px 'Poppins', 'Noto Sans Gujarati', sans-serif";
+        ctx.fillText(labels.officialBadge, canvas.width / 2, footerY + 82);
+
+        // Subtle diagonal security watermark for unapproved / preview applications
+        if (applicationStatus !== "APPROVED") {
+          ctx.save();
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate(-Math.PI / 4);
+          ctx.fillStyle = "rgba(181, 42, 18, 0.12)";
+          ctx.font = "bold 44px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("SAMPLE PREVIEW • सत्यापन लंबित", 0, -10);
+          ctx.font = "bold 24px sans-serif";
+          ctx.fillText("PENDING ADMINISTRATIVE VERIFICATION", 0, 32);
+          ctx.restore();
+        }
 
         onReady(canvas.toDataURL("image/png", 1.0));
       };
@@ -578,7 +694,7 @@ export default function MembershipPageClient() {
     if (navigator.share) {
       try {
         await navigator.share(shareData);
-      } catch (err) {
+      } catch {
         // User cancelled
       }
     } else {
@@ -594,14 +710,6 @@ export default function MembershipPageClient() {
     }
   };
 
-  const qrVerificationValue = `https://aanjanajatmahasabha.org/verify?id=${memberId}&name=${encodeURIComponent(
-    formData.name || "रामसिंहजी आँजणा"
-  )}&gotra=${encodeURIComponent(formData.gotra || "राठौड़")}&village=${encodeURIComponent(
-    formData.village || "खींवदी खेड़ा"
-  )}&district=${encodeURIComponent(formData.district || "जोधपुर")}&desig=${encodeURIComponent(
-    formData.designation || "सक्रिय सदस्य"
-  )}`;
-
   return (
     <>
       <PageHero
@@ -609,22 +717,9 @@ export default function MembershipPageClient() {
         titleHi="आँजणा जाट महासभा"
         subtitle={t("membershipPageSub")}
         breadcrumbs={[
-          { label: t("navHome"), href: "/" },
           { label: t("navMembership"), href: "/membership" },
         ]}
       />
-
-      {/* Hidden QR Code generation canvas for high contrast canvas rendering */}
-      <div className="sr-only" aria-hidden="true">
-        <QRCodeCanvas
-          id="member-qr-canvas"
-          value={qrVerificationValue}
-          size={180}
-          level="H"
-          bgColor="#FFFFFF"
-          fgColor="#29211D"
-        />
-      </div>
 
       <div className="bg-[#FFF9EC] min-h-screen py-12 md:py-16 text-[#29211D] relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -889,29 +984,59 @@ export default function MembershipPageClient() {
                     {t("badgeLiveTitle")}
                   </h4>
                   <p className="text-xs text-[#5C4E46] font-sans">
-                    Official Vertical Lanyard Badge (Brand Kit Specification)
+                    {language === "hi"
+                      ? "आधिकारिक वर्टिकल लैनयार्ड पहचान पत्र (ब्रांड किट विनिर्देश)"
+                      : language === "gu"
+                      ? "સત્તાવાર વર્ટિકલ લેનયાર્ડ ઓળખપત્ર (બ્રાન્ડ કિટ વિશિષ્ટતા)"
+                      : "Official Vertical Lanyard Badge (Brand Kit Specification)"}
                   </p>
+                </div>
+
+                {/* Membership Card Language Translator */}
+                <div className="flex items-center gap-2 shrink-0">
+                  <LanguageTranslator variant="light" className="relative" />
                 </div>
               </div>
 
               {/* Status Notice */}
               {cardPhase === "ready" && (
-                <div className="w-full mb-4 p-3 rounded-xl bg-white border border-[#D9A52B]/50 shadow-xs flex items-center gap-3">
-                  <DrawingCheck />
-                  <div>
-                    <p className="text-xs sm:text-sm font-bold text-[#B52A12]">
-                      {t({
-                        en: "Identity Card Generated Successfully",
-                        hi: "पहचान पत्र सफलतापूर्वक तैयार है",
-                        gu: "ઓળખપત્ર સફળતાપૂર્વક તૈયાર છે",
-                      })}
-                    </p>
-                    <p className="text-[11px] text-[#5C4E46]">
-                      {t({
-                        en: "Download your 300 DPI print-ready PNG badge below.",
-                        hi: "नीचे दिए गए बटन से 300 DPI प्रिंट-रेडी PNG डाउनलोड करें।",
-                        gu: "નીચેના બટન પરથી 300 DPI પ્રિન્ટ-રેડી PNG ડાઉનલોડ કરો.",
-                      })}
+                <div className="w-full mb-4 p-3.5 rounded-xl bg-[#FAF2E0] border border-[#D9A52B] shadow-xs flex items-start gap-3">
+                  <div className="w-7 h-7 rounded-full bg-[#B52A12] text-white flex items-center justify-center shrink-0 font-bold text-xs mt-0.5">
+                    ✓
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <p className="text-xs sm:text-sm font-bold text-[#B52A12]">
+                        {submitted
+                          ? t({
+                              en: "Application Received — Verification Pending",
+                              hi: "आवेदन प्राप्त हुआ — सत्यापन लंबित",
+                              gu: "અરજી મળી ગઈ — ચકાસણી બાકી",
+                            })
+                          : t({
+                              en: "Identity Card Generated Successfully",
+                              hi: "पहचान पत्र सफलतापूर्वक तैयार है",
+                              gu: "ઓળખપત્ર સફળતાપૂર્વક તૈયાર છે",
+                            })}
+                      </p>
+                      {submitted && (
+                        <span className="font-mono text-xs font-bold px-2 py-0.5 bg-white rounded border border-[#D9A52B] text-[#8B1E1E]">
+                          {memberId}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-[#5C4E46] mt-1 leading-relaxed">
+                      {submitted
+                        ? t({
+                            en: "Your application is recorded in the community registry and is pending administrative review. Official verified credentials are activated once approved.",
+                            hi: "आपका आवेदन केंद्रीय समाज डेटाबेस में दर्ज हो चुका है और प्रशासनिक सत्यापन हेतु लंबित है। समिति द्वारा अनुमोदन के बाद आधिकारिक कार्ड सक्रिय होगा।",
+                            gu: "તમારી અરજી સેન્ટ્રલ સમાજ ડેટાબેઝમાં નોંધાઈ ગઈ છે અને વહીવટી ચકાસણી માટે બાકી છે. મંજૂરી પછી સત્તાવાર કાર્ડ સક્રિય થશે.",
+                          })
+                        : t({
+                            en: "Inspect your preview below and submit to request official verification.",
+                            hi: "नीचे दिए गए पूर्वावलोकन की जाँच करें और आधिकारिक सत्यापन हेतु आवेदन जमा करें।",
+                            gu: "નીચે આપેલ પૂર્વાવલોકન તપાસો અને સત્તાવાર ચકાસણી માટે અરજી સબમિટ કરો.",
+                          })}
                     </p>
                   </div>
                 </div>
@@ -955,6 +1080,15 @@ export default function MembershipPageClient() {
                   className="relative -mt-1 w-full bg-[#FFF9EC] text-[#29211D] rounded-2xl border-2 border-[#B52A12] shadow-xl overflow-hidden select-none"
                   style={{ minHeight: "560px" }}
                 >
+                  {/* Subtle Diagonal Watermark Overlay for Unapproved Applications */}
+                  {(!submitted || applicationStatus !== "APPROVED") && (
+                    <div className="absolute inset-0 pointer-events-none z-20 flex items-center justify-center overflow-hidden">
+                      <div className="transform -rotate-30 bg-[#B52A12]/8 border-y border-[#B52A12]/20 text-[#8B1E1E]/25 font-black text-lg uppercase tracking-widest px-8 py-2 text-center select-none shadow-2xs">
+                        पूर्वावलोकन • सत्यापन लंबित
+                      </div>
+                    </div>
+                  )}
+
                   {/* Inner Hairline Royal Gold Security Border */}
                   <div className="absolute inset-2 border border-[#D9A52B] rounded-xl pointer-events-none z-10" />
 
@@ -974,13 +1108,13 @@ export default function MembershipPageClient() {
                     </div>
                     <div className="flex-1">
                       <h2 className="text-base sm:text-lg font-extrabold font-devanagari text-[#B52A12] leading-tight">
-                        आँजणा जाट महासभा
+                        {labels.title}
                       </h2>
                       <p className="text-[10px] font-bold text-[#29211D] tracking-wider uppercase font-sans">
-                        ANJANA JAT MAHASABHA
+                        {labels.titleEn}
                       </p>
                       <p className="text-[9px] font-bold text-[#E66A16]">
-                        {t("tagline")}
+                        {labels.tagline}
                       </p>
                     </div>
                   </div>
@@ -1001,7 +1135,7 @@ export default function MembershipPageClient() {
                           <div className="w-full h-full bg-[#FAF2E0] flex flex-col items-center justify-center p-2 text-center">
                             <User size={36} className="text-[#B52A12]" />
                             <span className="text-[9px] text-[#5C4E46] font-sans mt-1 font-semibold">
-                              Photo
+                              {labels.photoPlaceholder}
                             </span>
                           </div>
                         )}
@@ -1010,7 +1144,7 @@ export default function MembershipPageClient() {
                       {/* Member ID Strip */}
                       <div className="mt-2 w-full py-1 px-1 rounded bg-[#B52A12] text-white text-center shadow-xs">
                         <span className="text-[8px] font-bold text-[#D9A52B] uppercase tracking-wider block">
-                          MEMBER ID
+                          {labels.memberIdShort}
                         </span>
                         <span className="text-[11px] font-mono font-bold tracking-tight">
                           {memberId}
@@ -1022,62 +1156,62 @@ export default function MembershipPageClient() {
                     <div className="col-span-7 space-y-1.5 text-xs">
                       <div className="space-y-1">
                         <div className="flex items-baseline">
-                          <span className="w-20 text-[11px] text-[#5C4E46] font-semibold shrink-0">
-                            नाम :
+                          <span className="w-[94px] text-[11px] text-[#5C4E46] font-semibold shrink-0 whitespace-nowrap">
+                            {labels.nameLabel}
                           </span>
                           <span className="font-bold text-[#29211D] text-xs truncate">
-                            {formData.name || "रामसिंहजी आँजणा"}
+                            {formData.name || labels.defaultName}
                           </span>
                         </div>
 
                         <div className="flex items-baseline">
-                          <span className="w-20 text-[11px] text-[#5C4E46] font-semibold shrink-0">
-                            पिता/पति :
+                          <span className="w-[94px] text-[11px] text-[#5C4E46] font-semibold shrink-0 whitespace-nowrap">
+                            {labels.fatherLabel}
                           </span>
                           <span className="font-semibold text-[#29211D] text-[11px] truncate">
-                            {formData.fatherOrSpouse || "भंवरलालजी"}
+                            {formData.fatherOrSpouse || labels.defaultFather}
                           </span>
                         </div>
 
                         <div className="flex items-baseline">
-                          <span className="w-20 text-[11px] text-[#5C4E46] font-semibold shrink-0">
-                            गोत्र :
+                          <span className="w-[94px] text-[11px] text-[#5C4E46] font-semibold shrink-0 whitespace-nowrap">
+                            {labels.gotraLabel}
                           </span>
                           <span className="font-bold text-[#B52A12] text-xs">
-                            {formData.gotra || "राठौड़"}
+                            {displayedGotra}
                           </span>
                         </div>
 
                         <div className="flex items-baseline">
-                          <span className="w-20 text-[11px] text-[#5C4E46] font-semibold shrink-0">
-                            ग्राम :
+                          <span className="w-[94px] text-[11px] text-[#5C4E46] font-semibold shrink-0 whitespace-nowrap">
+                            {labels.villageLabel}
                           </span>
                           <span className="font-semibold text-[#29211D] text-[11px] truncate">
-                            {formData.village || "खींवदी खेड़ा"}
+                            {formData.village || labels.defaultVillage}
                           </span>
                         </div>
 
                         <div className="flex items-baseline">
-                          <span className="w-20 text-[11px] text-[#5C4E46] font-semibold shrink-0">
-                            जिला :
+                          <span className="w-[94px] text-[11px] text-[#5C4E46] font-semibold shrink-0 whitespace-nowrap">
+                            {labels.districtLabel}
                           </span>
                           <span className="font-semibold text-[#29211D] text-[11px] truncate">
-                            {formData.district || "जोधपुर"}
+                            {formData.district || labels.defaultDistrict}
                           </span>
                         </div>
 
                         <div className="flex items-baseline">
-                          <span className="w-20 text-[11px] text-[#5C4E46] font-semibold shrink-0">
-                            पद :
+                          <span className="w-[94px] text-[11px] text-[#5C4E46] font-semibold shrink-0 whitespace-nowrap">
+                            {labels.desigLabel}
                           </span>
                           <span className="font-bold text-[#B52A12] text-[11px] truncate">
-                            {formData.designation || "सक्रिय सदस्य"}
+                            {displayedDesignation}
                           </span>
                         </div>
 
                         <div className="flex items-baseline">
-                          <span className="w-20 text-[11px] text-[#5C4E46] font-semibold shrink-0">
-                            क्रमांक :
+                          <span className="w-[94px] text-[11px] text-[#5C4E46] font-semibold shrink-0 whitespace-nowrap">
+                            {labels.memberIdFieldLabel}
                           </span>
                           <span className="font-mono font-bold text-[#29211D] text-[10px]">
                             {memberId}
@@ -1085,8 +1219,8 @@ export default function MembershipPageClient() {
                         </div>
 
                         <div className="flex items-baseline">
-                          <span className="w-20 text-[11px] text-[#5C4E46] font-semibold shrink-0">
-                            दिनांक :
+                          <span className="w-[94px] text-[11px] text-[#5C4E46] font-semibold shrink-0 whitespace-nowrap">
+                            {labels.issueDateFieldLabel}
                           </span>
                           <span className="font-medium text-[#29211D] text-[11px]">
                             {issueDate}
@@ -1096,21 +1230,19 @@ export default function MembershipPageClient() {
                     </div>
                   </div>
 
-                  {/* Verification & Signatory Section */}
-                  <div className="px-4 py-3 bg-[#FAF2E0]/80 border-t border-[#D9A52B]/35 flex items-center justify-between">
-                    {/* Left: QR Verification */}
-                    <div className="flex items-center gap-2">
-                      <div className="p-1 rounded bg-white border border-[#D9A52B]/60 shadow-2xs">
-                        <QRCodeCanvas
-                          value={qrVerificationValue}
-                          size={46}
-                          level="M"
-                        />
-                      </div>
-                      <div className="text-[9px] text-[#5C4E46] leading-tight">
-                        <p className="font-bold text-[#B52A12]">सत्यापित पहचान</p>
-                        <p className="font-sans">Scan to Verify</p>
-                      </div>
+                  {/* Registry Reference & Signatory Section */}
+                  <div className="px-4 py-3 bg-[#FAF2E0]/80 border-t border-[#D9A52B]/35 flex items-center justify-between gap-2">
+                    {/* Left: Registry Credential Reference */}
+                    <div className="px-2.5 py-1.5 rounded-lg bg-white border border-[#D9A52B]/50 shadow-2xs text-left">
+                      <p className="text-[9px] font-bold text-[#B52A12] leading-tight">
+                        {labels.verifiedTitle}
+                      </p>
+                      <p className="text-[10px] font-mono font-bold text-[#29211D] leading-tight mt-0.5">
+                        {memberId}
+                      </p>
+                      <p className="text-[8px] text-[#5C4E46] leading-tight mt-0.5">
+                        {labels.verifiedSub}
+                      </p>
                     </div>
 
                     {/* Right: Official Seal & Secretary Signatory */}
@@ -1127,10 +1259,10 @@ export default function MembershipPageClient() {
                       <div className="text-right">
                         <div className="w-14 h-0.5 bg-[#29211D]/60 ml-auto mb-0.5" />
                         <p className="text-[10px] font-bold text-[#B52A12] leading-none">
-                          अधिकृत हस्ताक्षर
+                          {labels.signTitle}
                         </p>
                         <p className="text-[8px] text-[#5C4E46] leading-none mt-0.5">
-                          महासचिव
+                          {labels.signRole}
                         </p>
                       </div>
                     </div>
@@ -1139,17 +1271,17 @@ export default function MembershipPageClient() {
                   {/* Motto Watermark Line */}
                   <div className="bg-[#FFF9EC] py-1 text-center border-t border-[#D9A52B]/20">
                     <p className="text-[9px] font-bold text-[#B52A12]">
-                      साथ हैं तो शक्ति हैं, संगठन है तो समृद्धि है
+                      {labels.motto}
                     </p>
                   </div>
 
                   {/* Solid Kesari Red Footer Banner */}
                   <div className="bg-[#B52A12] text-white py-2 text-center border-t-2 border-[#D9A52B]">
                     <h3 className="text-sm font-extrabold font-devanagari tracking-wide leading-none">
-                      आँजणा जाट महासभा
+                      {labels.title}
                     </h3>
                     <p className="text-[8px] text-[#FFF9EC] tracking-wider uppercase font-sans mt-0.5">
-                      OFFICIAL MEMBERSHIP BADGE
+                      {labels.officialBadge}
                     </p>
                   </div>
                 </div>
@@ -1173,10 +1305,23 @@ export default function MembershipPageClient() {
                       <Check size={16} className="text-[#D9A52B]" />
                       <span>Downloaded Successfully</span>
                     </>
-                  ) : (
+                  ) : applicationStatus === "APPROVED" ? (
                     <>
                       <Download size={16} className="text-[#D9A52B]" />
                       <span>{t("btnDownloadBadge")}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download size={16} className="text-[#D9A52B]" />
+                      <span>
+                        {submitted
+                          ? t({
+                              en: "Download Sample Preview (Pending Approval)",
+                              hi: "पूर्वावलोकन डाउनलोड करें (सत्यापन लंबित)",
+                              gu: "પૂર્વાવલોકન ડાઉનલોડ કરો (ચકાસણી બાકી)",
+                            })
+                          : t("btnDownloadBadge")}
+                      </span>
                     </>
                   )}
                 </button>
@@ -1220,7 +1365,7 @@ export default function MembershipPageClient() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#29211D]/90 flex flex-col items-center justify-center p-4 sm:p-6"
+            className="fixed inset-0 z-[80] bg-[#29211D]/90 flex flex-col items-center justify-center p-4 sm:p-6"
             onClick={() => setIsPreviewOpen(false)}
           >
             <div

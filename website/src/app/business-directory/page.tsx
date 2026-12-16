@@ -61,7 +61,7 @@ export default function BusinessDirectoryPage() {
                 : "Our verified directory linking community entrepreneurs and service providers is under preparation. Register below for early notification."}
             </p>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mb-10">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {categories.map((cat, i) => {
                 const label = language === "hi" ? cat.hi : language === "gu" ? cat.gu : cat.en;
                 return (
@@ -70,17 +70,6 @@ export default function BusinessDirectoryPage() {
                   </div>
                 );
               })}
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
-              <input
-                type="email"
-                placeholder={language === "hi" ? "सूचना पाने हेतु ईमेल दर्ज करें..." : language === "gu" ? "માહિતી માટે ઇમેઇલ દાખલ કરો..." : "Get notified when we launch"}
-                className="w-full px-5 py-2.5 rounded-full bg-white border border-[#29211D]/15 text-[#29211D] placeholder:text-[#5C4E46]/60 focus:outline-none focus:border-[#B52A12] text-xs sm:text-sm"
-              />
-              <button className="px-6 py-2.5 rounded-full bg-[#B52A12] text-white font-bold text-xs sm:text-sm border border-[#D9A52B] shadow-sm hover:bg-[#8F1F0B] transition-all shrink-0 cursor-pointer">
-                {language === "hi" ? "सूचित करें" : language === "gu" ? "જાણ કરો" : "Notify Me"}
-              </button>
             </div>
           </motion.div>
         </div>

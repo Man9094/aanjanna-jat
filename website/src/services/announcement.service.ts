@@ -12,19 +12,19 @@ export interface Announcement {
 
 export class AnnouncementService {
   static async listPublished(): Promise<Announcement[]> {
-    const res = await apiClient<{ success: boolean; data: { announcements: Announcement[] } }>(
+    const res = await apiClient<{ success: boolean; data?: { announcements?: Announcement[] } }>(
       "/api/announcements",
       { method: "GET" }
     );
-    return res.data.announcements;
+    return Array.isArray(res?.data?.announcements) ? res.data.announcements : [];
   }
 
   static async listAll(): Promise<Announcement[]> {
-    const res = await apiClient<{ success: boolean; data: { announcements: Announcement[] } }>(
+    const res = await apiClient<{ success: boolean; data?: { announcements?: Announcement[] } }>(
       "/api/announcements/admin",
       { method: "GET" }
     );
-    return res.data.announcements;
+    return Array.isArray(res?.data?.announcements) ? res.data.announcements : [];
   }
 
   static async create(payload: {

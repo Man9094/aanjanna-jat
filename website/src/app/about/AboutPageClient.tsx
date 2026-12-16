@@ -84,12 +84,12 @@ const timelineEvents = [
   },
   {
     year: "1980",
-    titleEn: "Scholarship & Education Fund",
-    titleHi: "शिक्षा एवं छात्रवृत्ति कोष",
-    titleGu: "શિક્ષણ અને શિષ્યવૃત્તિ ફંડ",
-    descEn: "Launch of educational programs and student support initiatives.",
-    descHi: "प्रतिभावान छात्र-छात्राओं हेतु छात्रवृत्ति एवं शिक्षा सहयोग का शुभारंभ।",
-    descGu: "તેજસ્વી વિદ્યાર્થીઓ માટે શિષ્યવૃત્તિ અને શૈક્ષણિક સહાયની શરૂઆત.",
+    titleEn: "Education & Youth Guidance",
+    titleHi: "शिक्षा एवं युवा मार्गदर्शन पहल",
+    titleGu: "શિક્ષણ અને યુવા માર્ગદર્શન પહેલ",
+    descEn: "Launch of educational guidance and student mentoring initiatives.",
+    descHi: "प्रतिभावान छात्र-छात्राओं हेतु शिक्षा सहयोग एवं मार्गदर्शन का शुभारंभ।",
+    descGu: "તેજસ્વી વિદ્યાર્થીઓ માટે શૈક્ષણિક સહાય અને માર્ગદર્શનની શરૂઆત.",
   },
   {
     year: "2005",
@@ -102,12 +102,12 @@ const timelineEvents = [
   },
   {
     year: "2024",
-    titleEn: "Digital Identity & Global Connect",
+    titleEn: "Digital Identity & Community Portal",
     titleHi: "डिजिटल परिचय एवं अखिल भारतीय विस्तार",
     titleGu: "ડિજિટલ ઓળખ અને રાષ્ટ્રીય વિસ્તાર",
-    descEn: "Apex digital directory, verified membership ID system, and inter-state integration.",
-    descHi: "सत्यापित डिजिटल सदस्यता पहचान पत्र एवं 1000+ गाँवों की एकीकृत निर्देशिका।",
-    descGu: "પ્રમાણિત ડિજિટલ સભ્યપદ ઓળખપત્ર અને 1000+ ગામોની એકીકૃત નિર્દેશિકા.",
+    descEn: "Digital directory, membership identity card system, and inter-state community connectivity.",
+    descHi: "डिजिटल सदस्यता पहचान पत्र एवं समाज की एकीकृत गोत्र व ग्राम निर्देशिका।",
+    descGu: "ડિજિટલ સભ્યપદ ઓળખપત્ર અને સમાજની એકીકૃત ગોત્ર તથા ગામ નિર્દેશિકા.",
   },
 ];
 
@@ -149,7 +149,7 @@ export default function AboutPageClient() {
                     ? "समस्त आँजणा चौधरी जाट समाज का शीर्ष प्रतिनिधि संगठन है। यह संगठन राजस्थान, गुजरात एवं मध्य प्रदेश के लाखों समाज बंधुओं को एक सूत्र में पिरोते हुए समाज के स्वाभिमान, शिक्षा और उत्थान हेतु कार्यरत है।"
                     : language === "gu"
                     ? "સમગ્ર આંજણા ચૌધરી જાટ સમાજનું સર્વોચ્ચ પ્રતિનિધિ સંગઠન છે. આ સંગઠન રાજસ્થાન, ગુજરાત અને મધ્યપ્રદેશના લાખો સમાજ બંધુઓને એકતાંતણે બાંધતા સમાજના સ્વાભિમાન, શિક્ષણ અને પ્રગતિ માટે કાર્યરત છે."
-                    : "is the apex representative organization of the Anjana Chaudhari Jat community, uniting members across Rajasthan, Gujarat, and Madhya Pradesh in mutual respect, educational progress, and community empowerment."}
+                    : "is the apex representative organization of the Anjana Chaudhary Jat community, uniting members across Rajasthan, Gujarat, and Madhya Pradesh in mutual respect, educational progress, and community empowerment."}
                 </p>
                 <p>
                   {language === "hi"

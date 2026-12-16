@@ -9,7 +9,7 @@ const router = Router();
 
 router.post(
   "/login",
-  rateLimit({ windowMs: 15 * 60 * 1000, maxRequests: 5, message: "Too many login attempts. Please try again after 15 minutes." }),
+  rateLimit({ windowMs: 15 * 60 * 1000, maxRequests: 25, message: "Too many login attempts. Please try again after 15 minutes." }),
   validateBody(loginSchema),
   AuthController.login
 );

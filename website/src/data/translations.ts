@@ -45,11 +45,27 @@ export const translations = {
   navMatrimonial: { gu: "વૈવાહિક મંચ", hi: "वैवाहिक मंच", en: "Matrimonial" },
   navBusinessDirectory: { gu: "વેપાર ડિરેક્ટરી", hi: "व्यापार डायरेक्टरी", en: "Business Directory" },
   navCareers: { gu: "રોજગાર અને કારકિર્દી", hi: "कैरियर व रोजगार", en: "Careers" },
-  navMembership: { gu: "સભ્યપદ ઓળખપત્ર", hi: "सदस्यता पहचान पत्र", en: "Membership ID Card" },
+  navMembership: { gu: "સભ્યપદ ઓળખપત્ર", hi: "सदस्यता पहचान पत्र", en: "Membership Card" },
   navDonation: { gu: "દાન / સહયોગ", hi: "दान / सहयोग", en: "Donation" },
+  navGotras: { gu: "ગોત્ર ડિરેક્ટરી", hi: "गोत्र निर्देशिका", en: "Gotra Directory" },
   navContact: { gu: "સંપર્ક", hi: "संपर्क", en: "Contact" },
 
   // Hero Section
+  heroMainHeading: {
+    gu: "આંજણા જાટ મહાસભા",
+    hi: "आँजणा जाट महासभा",
+    en: "ANJANA JAT MAHASABHA",
+  },
+  heroMainSubtitle: {
+    gu: "અખિલ ભારતીય આંજણા ચૌધરી સમાજનું સર્વોચ્ચ સંગઠન",
+    hi: "अखिल भारतीय आँजणा चौधरी समाज का शीर्ष संगठन",
+    en: "Apex All-India Organization of Anjana Chaudhary Samaj",
+  },
+  heroTagline: {
+    gu: "એકતા • સન્માન • સમાજ સેવા",
+    hi: "एकता • सम्मान • समाज सेवा",
+    en: "UNITY • RESPECT • COMMUNITY SERVICE",
+  },
   heroHeadingEn: {
     gu: "ANJANA JAT MAHASABHA",
     hi: "ANJANA JAT MAHASABHA",
@@ -63,7 +79,7 @@ export const translations = {
   heroMissionDescription: {
     gu: "રાજસ્થાન, ગુજરાત અને મધ્ય પ્રદેશના સમગ્ર આંજણા ચૌધરી સમાજને એકતાંતણે બાંધતું સર્વોચ્ચ અખિલ ભારતીય સંગઠન. પ્રામાણિક ઇતિહાસ સંરક્ષણ, કૃષિ સ્વાભિમાન અને નવી પેઢીના સશક્તિકરણ માટે કટિબદ્ધ.",
     hi: "राजस्थान, गुजरात एवं मध्य प्रदेश के समग्र आँजणा चौधरी समाज को एक सूत्र में पिरोने वाला शीर्ष संगठन। प्रामाणिक इतिहास संरक्षण, कृषि स्वाभिमान एवं युवा पीढ़ी के सशक्तिकरण हेतु समर्पित।",
-    en: "The apex all-India organization uniting the Anjana Chaudhari community across Rajasthan, Gujarat, and Madhya Pradesh. Preserving authentic history, agricultural dignity, and empowering the next generation.",
+    en: "The apex all-India organization uniting the Anjana Chaudhary community across Rajasthan, Gujarat, and Madhya Pradesh. Preserving authentic history, agricultural dignity, and empowering the next generation.",
   },
 
   // Hero Buttons & CTAs
@@ -90,9 +106,9 @@ export const translations = {
     en: "3 Major States (Gujarat, Rajasthan, MP)",
   },
   statGotras: {
-    gu: "૨૩૦+ ગોત્ર",
-    hi: "२३०+ कुल गोत्र",
-    en: "230+ Community Gotras",
+    gu: "૨૩૩ ગોત્ર",
+    hi: "२३३ कुल गोत्र",
+    en: "233 Community Gotras",
   },
   statVillages: {
     gu: "૧,૦૦૦+ પ્રમાણિત ગામો",
@@ -227,24 +243,24 @@ export const translations = {
 
   // Official Motto
   officialMotto: {
-    gu: "સાથે છીએ તો શક્તિ છે, સંગઠન છે તો સમૃદ્ધિ છે. જય આંજણા જાટ!",
-    hi: "साथ हैं तो शक्ति हैं, संगठन है तो समृद्धि है. जय आँजणा जाट!",
-    en: "Together We Have Strength, Organization Brings Prosperity. Jai Aanjana Jat!",
+    gu: "સાથે છીએ તો શક્તિ છે, સંગઠન છે તો સમૃદ્ધિ છે. જય આંજણા જાટ",
+    hi: "साथ हैं तो शक्ति है, संगठन है तो समृद्धि है। जय आँजणा जाट",
+    en: "Together We Have Strength, Organization Brings Prosperity. Jai Anjana Jat",
   },
   mottoHeading: {
-    gu: "આંજણા જાટ મહાસભા: સત્તાવાર મુદ્રાલેખ",
-    hi: "आँजणा जाट महासभा: आधिकारिक उद्घोष",
-    en: "Anjana Jat Mahasabha: Official Motto",
+    gu: "આંજણા જાટ મહાસભા સત્તાવાર મુદ્રાલેખ",
+    hi: "आँजणा जाट महासभा आधिकारिक उद्घोष",
+    en: "Anjana Jat Mahasabha Official Motto",
   },
   mottoTextEn: {
-    gu: "Together We Have Strength, Organization Brings Prosperity. Jai Aanjana Jat!",
-    hi: "Together We Have Strength, Organization Brings Prosperity. Jai Aanjana Jat!",
-    en: "Together We Have Strength, Organization Brings Prosperity. Jai Aanjana Jat!",
+    gu: "Together We Have Strength, Organization Brings Prosperity. Jai Anjana Jat",
+    hi: "Together We Have Strength, Organization Brings Prosperity. Jai Anjana Jat",
+    en: "Together We Have Strength, Organization Brings Prosperity. Jai Anjana Jat",
   },
   mottoTextHi: {
-    gu: "સાથે છીએ તો શક્તિ છે, સંગઠન છે તો સમૃદ્ધિ છે. જય આંજણા જાટ!",
-    hi: "साथ हैं तो शक्ति हैं, संगठन है तो समृद्धि है. जय आँजणा जाट!",
-    en: "Together We Have Strength, Organization Brings Prosperity. Jai Aanjana Jat!",
+    gu: "સાથે છીએ તો શક્તિ છે, સંગઠન છે તો સમૃદ્ધિ છે. જય આંજણા જાટ",
+    hi: "साथ हैं तो शक्ति है, संगठन है तो समृद्धि है। जय आँजणा जाट",
+    en: "Together We Have Strength, Organization Brings Prosperity. Jai Anjana Jat",
   },
 
   // Membership Form & Card
@@ -560,6 +576,284 @@ export const translations = {
     gu: "સંપૂર્ણ ગેલેરી જુઓ",
     hi: "संपूर्ण गैलरी देखें",
     en: "View Full Gallery",
+  },
+
+  // 404 & Error Pages
+  notFoundTitle: {
+    gu: "પૃષ્ઠ મળ્યું નથી (૪૦૪)",
+    hi: "पृष्ठ नहीं मिला (४०४)",
+    en: "Page Not Found (404)",
+  },
+  notFoundDesc: {
+    gu: "તમે જે પૃષ્ઠ શોધી રહ્યા છો તે ખસેડવામાં આવ્યું છે અથવા અસ્તિત્વમાં નથી.",
+    hi: "आप जिस पृष्ठ की खोज कर रहे हैं वह स्थानांतरित कर दिया गया है अथवा अस्तित्व में नहीं है।",
+    en: "The page you are looking for has been relocated or does not exist.",
+  },
+  btnBackHome: {
+    gu: "મુખ્ય પૃષ્ઠ પર પાછા જાઓ",
+    hi: "मुख्य पृष्ठ पर लौटें",
+    en: "Back to Home",
+  },
+  errorTitle: {
+    gu: "કંઈક ખોટું થયું છે",
+    hi: "कुछ त्रुटि हुई है",
+    en: "Something Went Wrong",
+  },
+  errorDesc: {
+    gu: "પૃષ્ઠ લોડ કરવામાં અસ્થાયી સમસ્યા આવી છે. કૃપા કરીને પુનઃ પ્રયાસ કરો.",
+    hi: "पृष्ठ लोड करने में अस्थायी समस्या हुई है। कृपया पुनः प्रयास करें।",
+    en: "An unexpected error occurred while loading this page. Please try again.",
+  },
+  btnTryAgain: {
+    gu: "ફરી પ્રયાસ કરો",
+    hi: "पुनः प्रयास करें",
+    en: "Try Again",
+  },
+
+  // Payment & Contribution Modal
+  paymentModalTitle: {
+    gu: "યુપીઆઈ સ્કેન અને ચુકવણી",
+    hi: "यूपीआई स्कैन एवं भुगतान",
+    en: "UPI Scan & Pay",
+  },
+  paymentModalSub: {
+    gu: "ફોનપે, ગૂગલપે, પેટીએમ અને ભીમ દ્વારા સુરક્ષિત ચુકવણી",
+    hi: "फोनपे, गूगलपे, पेटीएम एवं भीम यूपीआई द्वारा सुरक्षित सहयोग",
+    en: "Secure contribution via PhonePe, GPay, Paytm & BHIM",
+  },
+  paymentQrTab: {
+    gu: "ક્યુઆર કોડ",
+    hi: "क्यूआर कोड",
+    en: "QR Code",
+  },
+  paymentAppsTab: {
+    gu: "યુપીઆઈ એપ્સ",
+    hi: "यूपीआई ऐप्स",
+    en: "UPI Apps",
+  },
+  paymentCardTab: {
+    gu: "કાર્ડ / નેટબેંકિંગ",
+    hi: "कार्ड / नेटबैंकिंग",
+    en: "Card / Netbanking",
+  },
+  paymentPayingFor: {
+    gu: "સહયોગ પ્રકલ્પ",
+    hi: "सहयोग प्रकल्प",
+    en: "Contributing For",
+  },
+  paymentAmount: {
+    gu: "રકમ",
+    hi: "धनराशि",
+    en: "Amount",
+  },
+  paymentScanInstruction: {
+    gu: "કોઈપણ યુપીઆઈ એપથી આ ક્યુઆર કોડ સ્કેન કરો અને ચુકવણી પૂર્ણ કરો.",
+    hi: "किसी भी यूपीआई ऐप से यह क्यूआर कोड स्कैन करें और सहयोग राशि प्रेषित करें।",
+    en: "Scan this QR code using any UPI app to complete your contribution.",
+  },
+  paymentCopyVpa: {
+    gu: "યુપીઆઈ આઈડી કોપી કરો",
+    hi: "यूपीआई आईडी कॉपी करें",
+    en: "Copy UPI ID",
+  },
+  paymentCopied: {
+    gu: "કોપી થયું!",
+    hi: "कॉपी हो गया!",
+    en: "Copied!",
+  },
+  paymentEnterUtr: {
+    gu: "ચુકવણી પછી 12-અંકનો UTR / સંદર્ભ નંબર દાખલ કરો",
+    hi: "भुगतान के पश्चात 12-अंकों का UTR / संदर्भ नंबर दर्ज करें",
+    en: "Enter 12-digit UTR / Reference number after payment",
+  },
+  paymentDonorNameLabel: {
+    gu: "આપનું પૂરું નામ",
+    hi: "आपका पूरा नाम",
+    en: "Your Full Name",
+  },
+  paymentDonorPhoneLabel: {
+    gu: "મોબાઇલ નંબર",
+    hi: "मोबाइल नंबर",
+    en: "Mobile Number",
+  },
+  paymentVerifyBtn: {
+    gu: "ચુકવણી સંદર્ભ ચકાસો અને સબમિટ કરો",
+    hi: "भुगतान संदर्भ सत्यापित करें एवं जमा करें",
+    en: "Verify & Submit Contribution",
+  },
+  paymentSuccessTitle: {
+    gu: "સહયોગ નોંધાયો — વહીવટી ચકાસણી બાકી",
+    hi: "सहयोग विवरण दर्ज — प्रशासनिक सत्यापन लंबित",
+    en: "Contribution Recorded — Pending Verification",
+  },
+  paymentSuccessConfirmed: {
+    gu: "સહયોગ સફળતાપૂર્વક મળ્યો!",
+    hi: "सहयोग सफलतापूर्वक प्राप्त हुआ!",
+    en: "Payment Confirmed!",
+  },
+  paymentSuccessThankYou: {
+    gu: "આપના ઉમદા સહયોગ બદલ આંજણા જાટ મહાસભા આપનો હૃદયપૂર્વક આભાર માને છે.",
+    hi: "आपके अमूल्य सहयोग हेतु आँजणा जाट महासभा आपका हार्दिक आभार व्यक्त करती है।",
+    en: "Anjana Jat Mahasabha sincerely appreciates your valuable contribution to the community.",
+  },
+  paymentDoneBtn: {
+    gu: "સંપન્ન",
+    hi: "संपन्न",
+    en: "Done",
+  },
+
+  // News Detail Page
+  newsDetailBack: {
+    gu: "તમામ સમાચાર અને જાહેરાતો પર પાછા જાઓ",
+    hi: "सभी समाचार एवं विज्ञप्तियां देखें",
+    en: "Back to All Dispatches",
+  },
+  newsPublishedOn: {
+    gu: "પ્રકાશન તારીખ",
+    hi: "प्रकाशन दिनांक",
+    en: "Published On",
+  },
+  newsAuthor: {
+    gu: "પ્રવક્તા / લેખક",
+    hi: "प्रवक्ता / अधिकृत प्रेषक",
+    en: "Issued By",
+  },
+  articleContentHeading: {
+    gu: "વિગતવાર વર્ણન",
+    hi: "विस्तृत विवरण",
+    en: "Detailed Information",
+  },
+  articleOfficialNotes: {
+    gu: "સત્તાવાર પ્રેસ નિવેદન",
+    hi: "आधिकारिक प्रेस विज्ञप्ति",
+    en: "Official Press Dispatch",
+  },
+  articleContactNotice: {
+    gu: "વધુ માહિતી અથવા સત્તાવાર વિગતો માટે સંપર્ક કરો",
+    hi: "अधिक जानकारी अथवा आधिकारिक विवरण हेतु संपर्क करें",
+    en: "For further details or official verification, contact us",
+  },
+  articleContactUs: {
+    gu: "સંપર્ક કરો",
+    hi: "संपर्क करें",
+    en: "Contact Us",
+  },
+
+  // Admin Dashboard Multilingual Translations
+  adminDashboard: {
+    en: "Dashboard",
+    hi: "डैशबोर्ड",
+    gu: "ડેશબોર્ડ",
+  },
+  adminMembers: {
+    en: "Members",
+    hi: "सदस्य",
+    gu: "સભ્યો",
+  },
+  adminAnnouncements: {
+    en: "Announcements",
+    hi: "विज्ञप्तियां",
+    gu: "જાહેરાતો",
+  },
+  adminDirectory: {
+    en: "Directory",
+    hi: "निर्देशिका",
+    gu: "ડિરેક્ટરી",
+  },
+  adminEvents: {
+    en: "Events",
+    hi: "आयोजन",
+    gu: "કાર્યક્રમો",
+  },
+  adminAuditLogs: {
+    en: "Audit Logs",
+    hi: "ऑडिट लॉग्स",
+    gu: "ઓડિટ લૉગ્સ",
+  },
+  adminSettings: {
+    en: "Settings",
+    hi: "सेटिंग्स",
+    gu: "સેટિંગ્સ",
+  },
+  adminSignOut: {
+    en: "Sign Out",
+    hi: "लॉगआउट",
+    gu: "સાઇન આઉટ",
+  },
+  adminSigningOut: {
+    en: "Signing out...",
+    hi: "लॉगआउट हो रहा है...",
+    gu: "સાઇન આઉટ થઈ રહ્યું છે...",
+  },
+  adminPanel: {
+    en: "Admin Panel",
+    hi: "प्रशासनिक पैनल",
+    gu: "વહીવટી પેનલ",
+  },
+  adminOverview: {
+    en: "Dashboard Overview",
+    hi: "डैशबोर्ड अवलोकन",
+    gu: "ડેશબોર્ડ ઝાંખી",
+  },
+  adminLiveMetrics: {
+    en: "Live database metrics",
+    hi: "लाइव डेटाबेस मेट्रिक्स",
+    gu: "લાઇવ ડેટાબેઝ મેટ્રિક્સ",
+  },
+  adminPendingApps: {
+    en: "Pending Applications",
+    hi: "लंबित सदस्यता अनुरोध",
+    gu: "પેન્ડિંગ સભ્યપદ અરજીઓ",
+  },
+  adminApprovedMembers: {
+    en: "Approved Members",
+    hi: "स्वीकृत सदस्य",
+    gu: "મંજૂર સભ્યો",
+  },
+  adminRejectedApps: {
+    en: "Rejected Applications",
+    hi: "अस्वीकृत अनुरोध",
+    gu: "અસ્વીકૃત અરજીઓ",
+  },
+  adminTotalRegistered: {
+    en: "Total Registered",
+    hi: "कुल पंजीकृत सदस्य",
+    gu: "કુલ નોંધાયેલ સભ્યો",
+  },
+  adminPublishedAnnouncements: {
+    en: "Published Announcements",
+    hi: "सक्रिय विज्ञप्तियां",
+    gu: "પ્રકાશિત જાહેરાતો",
+  },
+  adminDirectoryVillages: {
+    en: "Directory Villages",
+    hi: "सत्यापित गाँव",
+    gu: "ચકાસાયેલ ગામો",
+  },
+  adminCommunityEvents: {
+    en: "Community Events",
+    hi: "सामुदायिक कार्यक्रम",
+    gu: "સામુદાયિક કાર્યક્રમો",
+  },
+  adminRecentPending: {
+    en: "Recent Pending Applications",
+    hi: "हाल के लंबित आवेदन",
+    gu: "તાજેતરની પેન્ડિંગ અરજીઓ",
+  },
+  adminRecentActivity: {
+    en: "Recent Administrative Activity",
+    hi: "हाल की प्रशासनिक गतिविधियां",
+    gu: "તાજેતરની વહીવટી પ્રવૃત્તિ",
+  },
+  adminViewAll: {
+    en: "View All",
+    hi: "सभी देखें",
+    gu: "બધા જુઓ",
+  },
+  adminReview: {
+    en: "Review →",
+    hi: "समीक्षा करें →",
+    gu: "સમીક્ષા કરો →",
   },
 };
 

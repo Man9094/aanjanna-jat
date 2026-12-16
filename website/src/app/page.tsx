@@ -1,13 +1,15 @@
+import dynamic from "next/dynamic";
 import HeroSection from "@/components/home/HeroSection";
 import BrandIdentitySection from "@/components/home/BrandIdentitySection";
-import MissionSection from "@/components/home/MissionSection";
-import VillageDirectorySection from "@/components/home/VillageDirectorySection";
-import LeaderSpotlight from "@/components/home/LeaderSpotlight";
-import TestimonialsCarousel from "@/components/home/TestimonialsCarousel";
-import ServicesPreview from "@/components/home/ServicesPreview";
-import EventsPreview from "@/components/home/EventsPreview";
-import NewsPreview from "@/components/home/NewsPreview";
-import GalleryPreview from "@/components/home/GalleryPreview";
+
+const MissionSection = dynamic(() => import("@/components/home/MissionSection"));
+const VillageDirectorySection = dynamic(() => import("@/components/home/VillageDirectorySection"));
+const LeaderSpotlight = dynamic(() => import("@/components/home/LeaderSpotlight"));
+const TestimonialsCarousel = dynamic(() => import("@/components/home/TestimonialsCarousel"));
+const ServicesPreview = dynamic(() => import("@/components/home/ServicesPreview"));
+const EventsPreview = dynamic(() => import("@/components/home/EventsPreview"));
+const NewsPreview = dynamic(() => import("@/components/home/NewsPreview"));
+const GalleryPreview = dynamic(() => import("@/components/home/GalleryPreview"));
 
 export const metadata = {
   title: "Anjana Jat Mahasabha | Official Community Portal",

@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { requireAdmin } from "@/services/admin-session";
+import { requireAdmin, getBackendInternalUrl } from "@/services/admin-session";
 import { ScrollText } from "lucide-react";
 import { AuditLogItem } from "@/services/audit.service";
 
@@ -20,8 +20,7 @@ export default async function AuditLogsPage() {
 
   const cookieStore = await cookies();
   const sessionToken = cookieStore.get("admin_session")?.value;
-  const apiUrl =
-    process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:5000";
+  const apiUrl = getBackendInternalUrl();
 
   let logs: AuditLogItem[] = [];
 

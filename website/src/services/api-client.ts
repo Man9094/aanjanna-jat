@@ -3,8 +3,18 @@
  * Communicates with the independent /backend API.
  */
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:5000";
+const getApiBaseUrl = () => {
+  if (typeof window !== "undefined") {
+    // In client browser: relative URLs are proxied through Next.js rewrite
+    // This provides 100% same-origin first-party cookies and avoids cross-origin cookie blockage.
+    return "";
+  }
+  return (
+    process.env.BACKEND_INTERNAL_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    "http://127.0.0.1:5000"
+  ).replace(/\/$/, "");
+};
 
 export class ApiError extends Error {
   public statusCode: number;
@@ -28,7 +38,8 @@ export async function apiClient<T>(
 ): Promise<T> {
   const { params, headers, ...customConfig } = options;
 
-  let url = `${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+  const baseUrl = getApiBaseUrl();
+  let url = `${baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
   if (params) {
     const searchParams = new URLSearchParams();
@@ -49,6 +60,7 @@ export async function apiClient<T>(
 
   const config: RequestInit = {
     ...customConfig,
+    cache: customConfig.cache || "no-store",
     headers: {
       ...defaultHeaders,
       ...(headers as Record<string, string>),
@@ -58,19 +70,27 @@ export async function apiClient<T>(
 
   const response = await fetch(url, config);
 
-  let data: any;
-  const contentType = response.headers.get("content-type");
-  if (contentType && contentType.includes("application/json")) {
+  let data: unknown;
+  const contentType = response.headers.get("content-type") || "";
+  const isJson = contentType.includes("application/json");
+  if (isJson) {
     data = await response.json().catch(() => ({}));
   } else {
     data = await response.text().catch(() => "");
   }
 
   if (!response.ok) {
-    const errorMessage =
-      data?.error ||
-      data?.message ||
-      (typeof data === "string" && data.length > 0 ? data : `Request failed with status ${response.status}`);
+    const obj = typeof data === "object" && data !== null ? (data as Record<string, unknown>) : null;
+    const rawText = typeof data === "string" ? data.trim() : "";
+    const isProxyUnreachable =
+      response.status === 500 && !isJson && rawText === "Internal Server Error";
+
+    const errorMessage = isProxyUnreachable
+      ? "Backend API server is unreachable (HTTP 500). Please ensure the backend server is running."
+      : (typeof obj?.error === "string" && obj.error) ||
+        (typeof obj?.message === "string" && obj.message) ||
+        (rawText.length > 0 ? rawText : `Request failed with status ${response.status}`);
+
     throw new ApiError(errorMessage, response.status, data);
   }
 

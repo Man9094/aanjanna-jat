@@ -1,13 +1,20 @@
 "use client";
 
+import { useState, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Quote } from "lucide-react";
+import { Quote, Pause, Play, ChevronLeft, ChevronRight, FileEdit } from "lucide-react";
 import { testimonials, type Testimonial } from "@/data/testimonials";
 import { useLanguage } from "@/context/LanguageContext";
+import { cn } from "@/lib/utils";
+
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function TestimonialsCarousel() {
   const shouldReduceMotion = useReducedMotion();
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
+  const [isPaused, setIsPaused] = useState(false);
+  const [manualMode, setManualMode] = useState(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const getTestimonialName = (item: Testimonial) => {
     if (language === "hi") return item.nameHi;
@@ -33,97 +40,190 @@ export default function TestimonialsCarousel() {
     return item.quote;
   };
 
-  return (
-    <section className="py-20 bg-[#FAF2E0] text-[#29211D] border-t border-[#D9A52B]/30">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        {/* Section Header */}
-        <div className="mb-12">
-          <span className="text-xs sm:text-sm font-bold text-[#B52A12] uppercase tracking-wider block mb-2 px-3.5 py-1 rounded-full bg-white border border-[#D9A52B]/40 inline-block">
-            {language === "hi"
-              ? "प्रबुद्ध विचार एवं जनअनुभव"
-              : language === "gu"
-              ? "પ્રબુદ્ધ વિચારો અને અનુભવ"
-              : "Voices of Leadership & Elders"}
+  const handleManualStep = (direction: "prev" | "next") => {
+    setManualMode(true);
+    setIsPaused(true);
+    requestAnimationFrame(() => {
+      if (scrollContainerRef.current) {
+        const delta = direction === "next" ? 360 : -360;
+        scrollContainerRef.current.scrollBy({ left: delta, behavior: "smooth" });
+      }
+    });
+  };
+
+  const togglePlayPause = () => {
+    if (manualMode) {
+      setManualMode(false);
+      setIsPaused(false);
+    } else {
+      setIsPaused((prev) => !prev);
+    }
+  };
+
+  const renderCard = (item: Testimonial, keyPrefix: string) => (
+    <article
+      key={`${keyPrefix}-${item.id}`}
+      className={cn(
+        "w-[310px] sm:w-[370px] shrink-0 rounded-2xl p-6 border shadow-xs transition-[transform,border-color,box-shadow] duration-250 hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between",
+        item.isEditablePlaceholder
+          ? "bg-[#FFF9EC] border-dashed border-[#D9A52B]/70"
+          : "bg-white border-[#D9A52B]/35 hover:border-[#B52A12]/60"
+      )}
+    >
+      <div>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="w-9 h-9 rounded-xl bg-[#FAF2E0] border border-[#D9A52B]/40 flex items-center justify-center text-[#B52A12] shrink-0">
+            {item.isEditablePlaceholder ? (
+              <FileEdit size={16} aria-hidden="true" />
+            ) : (
+              <Quote size={16} aria-hidden="true" />
+            )}
+          </div>
+          <span
+            className={cn(
+              "text-[11px] font-semibold px-2.5 py-0.5 rounded-full",
+              item.isEditablePlaceholder
+                ? "bg-[#FAF2E0] text-[#8F1F0B] border border-[#D9A52B]/60"
+                : "text-[#B52A12]"
+            )}
+          >
+            {getTestimonialLocation(item)}
           </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#B52A12] tracking-tight font-display">
-            {language === "hi"
-              ? "समाज के प्रबुद्ध प्रतिनिधियों के विचार"
-              : language === "gu"
-              ? "સમાજના પ્રબુદ્ધ પ્રતિનિધિઓના વિચારો"
-              : "Community Council Perspectives"}
-          </h2>
-          <div className="w-16 h-1 bg-[#D9A52B] rounded-full mt-3" />
         </div>
 
-        {/* Newspaper-Grade Broadsheet Gazette Layout */}
-        <div className="grid lg:grid-cols-12 gap-8 items-start">
-          {/* Asymmetric Left Editorial Column (4 Cols) */}
-          <div className="lg:col-span-4 bg-[#FFF9EC] p-6 sm:p-8 rounded-2xl border border-[#D9A52B]/40">
-            <div className="w-10 h-10 rounded-xl bg-[#FAF2E0] border border-[#D9A52B]/50 flex items-center justify-center text-[#B52A12] mb-4">
-              <Quote size={20} />
-            </div>
-            <h3 className="text-xl font-bold text-[#29211D] leading-snug mb-3 font-display">
+        <blockquote className="text-xs sm:text-[13px] text-[#5C4E46] leading-relaxed mb-5">
+          &ldquo;{getTestimonialQuote(item)}&rdquo;
+        </blockquote>
+      </div>
+
+      <div className="pt-4 border-t border-[#D9A52B]/25">
+        <h3 className="text-sm sm:text-base font-bold text-[#29211D] leading-snug">
+          {getTestimonialName(item)}
+        </h3>
+        <p className="text-xs font-semibold text-[#A37412] mt-0.5">
+          {getTestimonialDesignation(item)}
+        </p>
+      </div>
+    </article>
+  );
+
+  return (
+    <section
+      id="views-enlightenment"
+      className="py-20 bg-[#FAF2E0] text-[#29211D] border-t border-[#D9A52B]/25 overflow-hidden"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        {/* Section Header + Manual Controls */}
+        <motion.div
+          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.55, ease: EASE }}
+          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10"
+        >
+          <div className="max-w-2xl">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#B52A12] tracking-tight font-display">
               {language === "hi"
-                ? "निष्ठा, स्वाभिमान और सेवा का साझा संकल्प"
+                ? "समाज के प्रबुद्ध विचार एवं मार्गदर्शन"
                 : language === "gu"
-                ? "નિષ્ઠા, સ્વાભિમાન અને સેવાનો સંકલ્પ"
-                : "A Shared Commitment to Dignity and Community Service"}
-            </h3>
-            <p className="text-xs sm:text-sm text-[#5C4E46] leading-relaxed">
+                ? "સમાજના પ્રબુદ્ધ વિચારો અને માર્ગદર્શન"
+                : "Enlightened Views & Reader Guidance"}
+            </h2>
+            <div className="w-16 h-[3px] bg-gradient-to-r from-[#B52A12] to-[#D9A52B] rounded-full my-3" />
+            <p className="text-sm sm:text-base text-[#5C4E46] leading-relaxed">
               {language === "hi"
-                ? "राजस्थान, गुजरात और मध्य प्रदेश के गाँव-खेड़ों में सक्रिय समाज सुधारक और शिक्षाविद् महासभा के मार्गदर्शन में जमीनी स्तर पर सेवा कार्य कर रहे हैं।"
+                ? "निष्ठा, स्वाभिमान, शिक्षा और सामाजिक एकता पर केंद्रित विचार एवं पाठकों हेतु मार्गदर्शक संदेश।"
                 : language === "gu"
-                ? "રાજસ્થાન, ગુજરાત અને મધ્ય પ્રદેશના ગામોમાં સક્રિય સમાજસેવકો અને કેળવણીકારો મહાસભાના માર્ગદર્શન હેઠળ સેવા કાર્ય કરી રહ્યા છે."
-                : "Active reformers, agrarian leaders, and education trustees across Rajasthan, Gujarat, and Madhya Pradesh collaborate under the Mahasabha framework."}
+                ? "નિષ્ઠા, સ્વાભિમાન, શિક્ષણ અને સામાજિક એકતા પર કેન્દ્રિત વિચારો અને વાચકો માટે માર્ગદર્શક સંદેશાઓ."
+                : "Community perspectives and reader-oriented guidance centered on dignity, education, and unity."}
             </p>
-            <div className="mt-6 pt-5 border-t border-[#D9A52B]/30 flex items-center justify-between text-xs text-[#5C4E46]">
-              <span className="font-semibold text-[#B52A12]">
-                {language === "hi" ? "सत्यापित वक्तव्य" : language === "gu" ? "પ્રમાણિત નિવેદન" : "Verified Record"}
-              </span>
-              <span>{language === "hi" ? "३ प्रमुख राज्य" : language === "gu" ? "૩ મુખ્ય રાજ્યો" : "3 Major States"}</span>
-            </div>
           </div>
 
-          {/* Right Column: Clean Horizontal List Rows with 0.5px Hairline Dividers (8 Cols) */}
-          <div className="lg:col-span-8 divide-y divide-[#D9A52B]/35">
-            {testimonials.map((item, index) => (
-              <motion.article
-                key={item.id}
-                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{
-                  type: "spring",
-                  stiffness: 220,
-                  damping: 28,
-                  delay: index * 0.08,
-                }}
-                className="py-6 first:pt-0 last:pb-0"
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleManualStep("prev")}
+              className="w-9 h-9 rounded-full bg-white border border-[#D9A52B]/45 flex items-center justify-center text-[#29211D] hover:border-[#B52A12] hover:text-[#B52A12] transition-colors cursor-pointer"
+              aria-label="Scroll previous"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleManualStep("next")}
+              className="w-9 h-9 rounded-full bg-white border border-[#D9A52B]/45 flex items-center justify-center text-[#29211D] hover:border-[#B52A12] hover:text-[#B52A12] transition-colors cursor-pointer"
+              aria-label="Scroll next"
+            >
+              <ChevronRight size={16} />
+            </button>
+            {!shouldReduceMotion && (
+              <button
+                type="button"
+                onClick={togglePlayPause}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#D9A52B]/45 text-xs font-semibold text-[#29211D] hover:border-[#B52A12] hover:text-[#B52A12] transition-colors cursor-pointer"
+                aria-pressed={isPaused}
               >
-                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-[#B52A12]" />
-                    <h4 className="text-base sm:text-lg font-bold text-[#29211D]">
-                      {getTestimonialName(item)}
-                    </h4>
-                  </div>
-                  <span className="text-xs font-semibold text-[#B52A12]">
-                    {getTestimonialLocation(item)}
-                  </span>
-                </div>
+                {isPaused ? <Play size={13} /> : <Pause size={13} />}
+                <span>
+                  {isPaused
+                    ? language === "hi"
+                      ? "शुरू करें"
+                      : language === "gu"
+                      ? "ચાલુ કરો"
+                      : "Auto-Scroll"
+                    : language === "hi"
+                    ? "रोकें"
+                    : language === "gu"
+                    ? "થોભાવો"
+                    : "Pause"}
+                </span>
+              </button>
+            )}
+          </div>
+        </motion.div>
+      </div>
 
-                <p className="text-xs font-semibold text-[#D9A52B] mb-2">
-                  {getTestimonialDesignation(item)}
-                </p>
-
-                <blockquote className="text-xs sm:text-sm text-[#5C4E46] leading-relaxed italic pl-4 border-l-2 border-[#D9A52B]">
-                  &ldquo;{getTestimonialQuote(item)}&rdquo;
-                </blockquote>
-              </motion.article>
+      {/* Automatic Seamless Marquee OR Manual Interactive Scroll Track */}
+      {shouldReduceMotion || manualMode ? (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div
+            ref={scrollContainerRef}
+            className="flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory scroll-smooth"
+          >
+            {testimonials.map((item) => (
+              <div key={item.id} className="snap-start flex">
+                {renderCard(item, "manual")}
+              </div>
             ))}
           </div>
         </div>
-      </div>
+      ) : (
+        <div
+          className={cn(
+            "relative marquee-group w-full overflow-hidden py-2",
+            isPaused && "marquee-paused"
+          )}
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onTouchStart={() => setIsPaused(true)}
+          onTouchEnd={() => setIsPaused(false)}
+        >
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 bg-gradient-to-r from-[#FAF2E0] to-transparent z-10" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 bg-gradient-to-l from-[#FAF2E0] to-transparent z-10" />
+
+          <div
+            className="flex w-max animate-marquee-left"
+            style={{ "--marquee-duration": "42s" } as React.CSSProperties}
+          >
+            <div className="flex gap-5 pr-5">
+              {testimonials.map((item) => renderCard(item, "a"))}
+            </div>
+            <div className="flex gap-5 pr-5" aria-hidden="true">
+              {testimonials.map((item) => renderCard(item, "b"))}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

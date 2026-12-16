@@ -6,30 +6,59 @@ import { prisma } from "../config/database";
 async function main() {
   console.log("Starting backend database seeding...");
 
-  // 1. Seed Super Admin
-  const defaultAdminEmail = "admin@aanjanajat.org";
-  const existingAdmin = await prisma.admin.findUnique({
-    where: { email: defaultAdminEmail },
+  // 1. Seed Authorized Super Admin (username: admin)
+  const targetAdminUsername = (
+    process.env.AUTHORIZED_ADMIN_USERNAME ||
+    process.env.ADMIN_USERNAME ||
+    "admin"
+  ).trim();
+
+  const rawPassword =
+    process.env.INITIAL_ADMIN_PASSWORD ||
+    process.env.ADMIN_PASSWORD ||
+    "Ajn!7vQ#29mL@Kp4xR8z";
+  const passwordHash = await bcrypt.hash(rawPassword, 12);
+
+  // Find if an admin with target username already exists
+  let targetAdmin = await prisma.admin.findFirst({
+    where: {
+      username: targetAdminUsername,
+    },
   });
 
-  if (!existingAdmin) {
-    const rawPassword = process.env.INITIAL_ADMIN_PASSWORD || "Admin@Aanjana2026";
-    const passwordHash = await bcrypt.hash(rawPassword, 12);
-
-    const superAdmin = await prisma.admin.create({
+  if (!targetAdmin) {
+    targetAdmin = await prisma.admin.create({
       data: {
-        email: defaultAdminEmail,
-        name: "Super Admin",
+        username: targetAdminUsername,
+        name: process.env.INITIAL_ADMIN_NAME || "Administrator",
         role: "SUPER_ADMIN",
         passwordHash,
         isActive: true,
       },
     });
-
-    console.log(`[Seed] Created Super Admin account: ${superAdmin.email} (${superAdmin.id})`);
+    console.log(`[Seed] Created Authorized Super Admin account: username='${targetAdmin.username}' (${targetAdmin.id})`);
   } else {
-    console.log(`[Seed] Super Admin already exists: ${existingAdmin.email}`);
+    await prisma.admin.update({
+      where: { id: targetAdmin.id },
+      data: {
+        name: process.env.INITIAL_ADMIN_NAME || "Administrator",
+        role: "SUPER_ADMIN",
+        isActive: true,
+        passwordHash,
+      },
+    });
+    console.log(`[Seed] Verified & updated Authorized Super Admin: username='${targetAdminUsername}'`);
   }
+
+  // Deactivate all other admin accounts
+  await prisma.admin.updateMany({
+    where: {
+      id: { not: targetAdmin.id },
+    },
+    data: {
+      isActive: false,
+    },
+  });
 
   // 2. Migrate existing pending UTR submissions from pending-utr-submissions.json if present
   const legacyUtrPath = path.resolve(__dirname, "../../../website/pending-utr-submissions.json");

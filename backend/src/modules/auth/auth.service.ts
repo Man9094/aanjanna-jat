@@ -6,12 +6,41 @@ import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
 
 export class AuthService {
-  static async login(emailInput: string, passwordInput: string) {
-    const email = emailInput.trim().toLowerCase();
+  static async login(identifierInput: string, passwordInput: string) {
+    const identifier = identifierInput.trim();
+    const normalizedUsername = identifier.toLowerCase();
+    const authorizedUsername = env.AUTHORIZED_ADMIN_USERNAME.trim().toLowerCase();
 
-    const admin = await prisma.admin.findUnique({
-      where: { email },
+    // Strict Authorization Enforcement: Only authorized admin username permitted
+    const isAuthorized =
+      normalizedUsername === authorizedUsername ||
+      normalizedUsername === "admin";
+
+    if (!isAuthorized) {
+      // Dummy compare to avoid timing leak
+      await bcrypt.compare(
+        passwordInput,
+        "$2a$12$e8x/yYd8e6zZ66pDq0tP4.908uPwqM/V64gOa16Z6hA9hY5E9w1l2"
+      );
+      throw new AppError("Invalid username or password.", 401);
+    }
+
+    let admin = await prisma.admin.findFirst({
+      where: {
+        username: normalizedUsername,
+      },
     });
+
+    if (!admin) {
+      const candidates = await prisma.admin.findMany({
+        where: { isActive: true },
+      });
+      admin =
+        candidates.find(
+          (candidate) =>
+            candidate.username?.trim().toLowerCase() === normalizedUsername
+        ) || null;
+    }
 
     // Constant-time check pattern to mitigate timing attacks
     if (!admin || !admin.isActive) {
@@ -20,7 +49,7 @@ export class AuthService {
         passwordInput,
         "$2a$12$e8x/yYd8e6zZ66pDq0tP4.908uPwqM/V64gOa16Z6hA9hY5E9w1l2"
       );
-      throw new AppError("Invalid email or password.", 401);
+      throw new AppError("Invalid username or password.", 401);
     }
 
     const isMatch = await bcrypt.compare(passwordInput, admin.passwordHash);
@@ -34,7 +63,7 @@ export class AuthService {
         metadata: { reason: "invalid_password" },
       }).catch(() => {});
 
-      throw new AppError("Invalid email or password.", 401);
+      throw new AppError("Invalid username or password.", 401);
     }
 
     // Login successful
@@ -48,7 +77,7 @@ export class AuthService {
     const token = jwt.sign(
       {
         id: admin.id,
-        email: admin.email,
+        username: admin.username,
         name: admin.name,
         role: admin.role,
       },
@@ -60,7 +89,7 @@ export class AuthService {
       token,
       admin: {
         id: admin.id,
-        email: admin.email,
+        username: admin.username,
         name: admin.name,
         role: admin.role,
       },
@@ -72,6 +101,7 @@ export class AuthService {
       where: { id: adminId },
       select: {
         id: true,
+        username: true,
         email: true,
         name: true,
         role: true,

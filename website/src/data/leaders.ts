@@ -9,10 +9,8 @@ export interface Leader {
   phone?: string;
   email?: string;
   social?: {
-    facebook?: string;
-    twitter?: string;
     instagram?: string;
-    linkedin?: string;
+    whatsapp?: string;
   };
   category: "national" | "youth" | "women" | "district";
 }

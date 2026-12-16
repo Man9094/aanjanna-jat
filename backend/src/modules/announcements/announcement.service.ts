@@ -4,11 +4,21 @@ import { AuditService } from "../audit/audit.service";
 
 export class AnnouncementService {
   static async listPublished() {
-    return prisma.announcement.findMany({
+    const announcements = await prisma.announcement.findMany({
       where: { isPublished: true },
       orderBy: { createdAt: "desc" },
       take: 20,
+      select: {
+        id: true,
+        title: true,
+        titleHi: true,
+        content: true,
+        isPublished: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     });
+    return announcements;
   }
 
   static async listAll() {
@@ -20,14 +30,14 @@ export class AnnouncementService {
 
   static async create(data: {
     title: string;
-    titleHi?: string;
+    titleHi?: string | null;
     content: string;
     isPublished?: boolean;
   }, adminId: string) {
     const ann = await prisma.announcement.create({
       data: {
         title: data.title.trim(),
-        titleHi: data.titleHi?.trim() || null,
+        titleHi: typeof data.titleHi === "string" ? data.titleHi.trim() || null : null,
         content: data.content.trim(),
         isPublished: data.isPublished ?? false,
         createdBy: adminId,
@@ -47,7 +57,7 @@ export class AnnouncementService {
 
   static async update(id: string, data: Partial<{
     title: string;
-    titleHi?: string;
+    titleHi?: string | null;
     content: string;
     isPublished: boolean;
   }>, adminId: string) {
@@ -60,7 +70,9 @@ export class AnnouncementService {
       where: { id },
       data: {
         ...(data.title !== undefined ? { title: data.title.trim() } : {}),
-        ...(data.titleHi !== undefined ? { titleHi: data.titleHi.trim() || null } : {}),
+        ...(data.titleHi !== undefined
+          ? { titleHi: typeof data.titleHi === "string" ? data.titleHi.trim() || null : null }
+          : {}),
         ...(data.content !== undefined ? { content: data.content.trim() } : {}),
         ...(data.isPublished !== undefined ? { isPublished: data.isPublished } : {}),
       },

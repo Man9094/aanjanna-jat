@@ -14,14 +14,71 @@ export class MemberController {
 
   static async list(req: Request, res: Response, next: NextFunction) {
     try {
-      const { status, search, page, limit } = req.query;
+      const { status, gotra, village, district, startDate, endDate, search, page, limit } = req.query;
       const result = await MemberService.listMembers({
         status: status as string,
+        gotra: gotra as string,
+        village: village as string,
+        district: district as string,
+        startDate: startDate as string,
+        endDate: endDate as string,
         search: search as string,
         page: page ? parseInt(page as string, 10) : undefined,
         limit: limit ? parseInt(limit as string, 10) : undefined,
       });
       return sendSuccess(res, result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async updateStatus(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { status, reviewNote, adminNote } = req.body;
+      const member = await MemberService.updateStatus(
+        req.params.id,
+        req.admin!.id,
+        status,
+        reviewNote,
+        adminNote
+      );
+      return sendSuccess(res, { member }, 200, "Member status updated successfully");
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async updateNote(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { adminNote } = req.body;
+      const member = await MemberService.updateAdminNote(
+        req.params.id,
+        req.admin!.id,
+        adminNote
+      );
+      return sendSuccess(res, { member }, 200, "Admin note updated successfully");
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async exportCsv(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { status, gotra, village, district, startDate, endDate, search } = req.query;
+      const csv = await MemberService.exportMembersCsv({
+        status: status as string,
+        gotra: gotra as string,
+        village: village as string,
+        district: district as string,
+        startDate: startDate as string,
+        endDate: endDate as string,
+        search: search as string,
+      });
+
+      const filename = `aanjanna_membership_applications_${new Date().toISOString().split("T")[0]}.csv`;
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      return res.status(200).send(csv);
     } catch (err) {
       next(err);
     }

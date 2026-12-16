@@ -4,7 +4,9 @@ import { motion } from "framer-motion";
 import PageHero from "@/components/shared/PageHero";
 import SectionHeading from "@/components/shared/SectionHeading";
 import { keyObjectives, type ObjectiveItem } from "@/components/home/MissionSection";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { WhatsApp, Instagram } from "@/components/shared/BrandIcons";
 import { useLanguage } from "@/context/LanguageContext";
 
 export default function MissionPageClient() {
@@ -85,24 +87,32 @@ export default function MissionPageClient() {
               ? "શિક્ષણ, ખેડૂત અધિકાર, ઐતિહાસિક સંશોધન અને સામાજિક એકતા માટે અમારી સાથે આગળ વધો."
               : "Join hands with Anjana Jat Mahasabha to support education, agrarian welfare, authentic heritage preservation, and community harmony."}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-white/95">
-            <div className="flex items-center gap-2">
-              <Mail size={18} className="text-[#D9A52B]" />
-              <span>{t("officialEmail")}</span>
-            </div>
+          <div className="flex flex-wrap items-center justify-center gap-4 text-sm text-white/95">
+            <Link
+              href="/membership"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#D9A52B] text-[#29211D] font-bold hover:bg-[#E5B84B] transition-colors"
+            >
+              <span>{t("btnGetIdBadge")}</span>
+              <ArrowRight size={15} />
+            </Link>
             <a
               href="https://wa.me/918788594494"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 hover:text-[#D9A52B] transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 border border-white/25 hover:bg-white/20 transition-colors font-semibold"
             >
-              <Phone size={18} className="text-[#D9A52B]" />
-              <span>{t("officialPhone")}</span>
+              <WhatsApp size={16} className="text-[#E5B84B]" />
+              <span>WhatsApp</span>
             </a>
-            <div className="flex items-center gap-2">
-              <MapPin size={18} className="text-[#D9A52B]" />
-              <span>{t("officeAddress")}</span>
-            </div>
+            <a
+              href="https://www.instagram.com/aanjanajatmahasabha"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 border border-white/25 hover:bg-white/20 transition-colors font-semibold"
+            >
+              <Instagram size={16} className="text-[#E5B84B]" />
+              <span>Instagram</span>
+            </a>
           </div>
         </div>
       </section>

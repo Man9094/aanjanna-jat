@@ -13,7 +13,8 @@ datasource db {
 // ─── ADMIN ───────────────────────────────────────────────
 model Admin {
   id           String     @id @default(cuid())
-  email        String     @unique
+  username     String?    @unique
+  email        String?    @unique
   passwordHash String
   name         String
   role         String     @default("ADMIN") // SUPER_ADMIN | ADMIN | EDITOR | VIEWER
@@ -37,10 +38,12 @@ model Member {
   bloodGroup     String?
   contact        String
   photoUrl       String?
+  designation    String?   @default("सक्रिय सदस्य")
   status         String    @default("PENDING") // PENDING | APPROVED | REJECTED
   reviewedBy     String?
   reviewedAt     DateTime?
   reviewNote     String?
+  adminNote      String?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 }

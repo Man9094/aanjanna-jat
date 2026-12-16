@@ -27,6 +27,14 @@ export default function AnnouncementsClient({
 }: AnnouncementsClientProps) {
   const router = useRouter();
 
+  // Local state for immediate reactive UI
+  const [announcements, setAnnouncements] = useState<Announcement[]>(initialAnnouncements);
+
+  // Sync when server re-renders
+  useState(() => {
+    setAnnouncements(initialAnnouncements);
+  });
+
   // Modals & forms
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingAnn, setEditingAnn] = useState<Announcement | null>(null);
@@ -58,13 +66,14 @@ export default function AnnouncementsClient({
     setLoading(true);
     setError(null);
     try {
-      await AnnouncementService.create({
+      const created = await AnnouncementService.create({
         title: title.trim(),
         titleHi: titleHi.trim() || undefined,
         content: content.trim(),
         isPublished,
       });
 
+      setAnnouncements((prev) => [created, ...prev]);
       setSuccessMsg("Announcement created successfully");
       setShowAddModal(false);
       resetForm();
@@ -82,13 +91,16 @@ export default function AnnouncementsClient({
     setLoading(true);
     setError(null);
     try {
-      await AnnouncementService.update(editingAnn.id, {
+      const updated = await AnnouncementService.update(editingAnn.id, {
         title: title.trim(),
         titleHi: titleHi.trim() || undefined,
         content: content.trim(),
         isPublished,
       });
 
+      setAnnouncements((prev) =>
+        prev.map((a) => (a.id === updated.id ? updated : a))
+      );
       setSuccessMsg("Announcement updated successfully");
       setEditingAnn(null);
       resetForm();
@@ -105,9 +117,12 @@ export default function AnnouncementsClient({
     setLoading(true);
     setError(null);
     try {
-      await AnnouncementService.update(ann.id, {
+      const updated = await AnnouncementService.update(ann.id, {
         isPublished: !ann.isPublished,
       });
+      setAnnouncements((prev) =>
+        prev.map((a) => (a.id === updated.id ? updated : a))
+      );
       setSuccessMsg(
         `Announcement ${!ann.isPublished ? "published" : "unpublished"} successfully`
       );
@@ -125,6 +140,9 @@ export default function AnnouncementsClient({
     setError(null);
     try {
       await AnnouncementService.delete(deleteTarget.id);
+      setAnnouncements((prev) =>
+        prev.filter((a) => a.id !== deleteTarget.id)
+      );
       setSuccessMsg(`Deleted announcement "${deleteTarget.title}"`);
       setDeleteTarget(null);
       router.refresh();
@@ -193,7 +211,7 @@ export default function AnnouncementsClient({
 
       {/* Announcements List */}
       <div className="rounded-xl border border-[#E5DDD3] bg-white shadow-sm overflow-hidden">
-        {initialAnnouncements.length === 0 ? (
+        {announcements.length === 0 ? (
           <AdminEmptyState
             icon={Megaphone}
             title="No announcements published yet"
@@ -202,7 +220,7 @@ export default function AnnouncementsClient({
           />
         ) : (
           <div className="divide-y divide-[#F0ECE6]">
-            {initialAnnouncements.map((ann) => (
+            {announcements.map((ann) => (
               <div
                 key={ann.id}
                 className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 hover:bg-[#FAF9F7] transition-colors"

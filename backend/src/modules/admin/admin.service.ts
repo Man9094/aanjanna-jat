@@ -75,6 +75,7 @@ export class AdminService {
       orderBy: { createdAt: "asc" },
       select: {
         id: true,
+        username: true,
         email: true,
         name: true,
         role: true,
@@ -85,31 +86,34 @@ export class AdminService {
   }
 
   static async createAdmin(data: {
-    email: string;
+    username: string;
+    email?: string;
     name: string;
     password: string;
     role: string;
   }, actorId: string) {
-    const existing = await prisma.admin.findUnique({
-      where: { email: data.email.toLowerCase().trim() },
+    const username = data.username.trim().toLowerCase();
+    const existing = await prisma.admin.findFirst({
+      where: { username },
     });
 
     if (existing) {
-      throw new AppError("An admin account with this email already exists.", 409);
+      throw new AppError("An admin account with this username already exists.", 409);
     }
 
     const passwordHash = await bcrypt.hash(data.password, 12);
 
     const newAdmin = await prisma.admin.create({
       data: {
-        email: data.email.toLowerCase().trim(),
+        username,
+        email: data.email?.toLowerCase().trim() || null,
         name: data.name.trim(),
         passwordHash,
         role: data.role,
       },
       select: {
         id: true,
-        email: true,
+        username: true,
         name: true,
         role: true,
         isActive: true,
@@ -122,7 +126,7 @@ export class AdminService {
       targetType: "ADMIN",
       targetId: newAdmin.id,
       adminId: actorId,
-      metadata: { email: newAdmin.email, role: newAdmin.role },
+      metadata: { username: newAdmin.username, role: newAdmin.role },
     });
 
     return newAdmin;

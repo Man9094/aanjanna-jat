@@ -13,6 +13,17 @@ export function hasRole(userRole: AdminRole, requiredRole: AdminRole): boolean {
 }
 
 /**
+ * Resolves the authoritative internal backend URL for Next.js Server Components.
+ */
+export function getBackendInternalUrl(): string {
+  return (
+    process.env.BACKEND_INTERNAL_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    "http://127.0.0.1:5000"
+  ).replace(/\/$/, "");
+}
+
+/**
  * Validates the admin session against the authoritative backend server.
  * Returns null if not authenticated or expired.
  */
@@ -22,8 +33,7 @@ export async function getAdminSession(): Promise<AdminUser | null> {
     const sessionToken = cookieStore.get("admin_session")?.value;
     if (!sessionToken) return null;
 
-    const apiUrl =
-      process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:5000";
+    const apiUrl = getBackendInternalUrl();
 
     const res = await fetch(`${apiUrl}/api/auth/me`, {
       headers: {
@@ -36,19 +46,21 @@ export async function getAdminSession(): Promise<AdminUser | null> {
     if (!res.ok) return null;
     const json = await res.json();
     return json?.data?.admin || null;
-  } catch {
+  } catch (err) {
+    console.error("[AdminSession] Failed to reach backend /api/auth/me:", err);
     return null;
   }
 }
 
 /**
- * Requires admin session on server components, redirecting to /admin/login if unauthenticated.
+ * Requires admin session on server components, redirecting to /admin if unauthenticated.
  */
-export async function requireAdmin(minRole: AdminRole = "VIEWER"): Promise<AdminUser> {
+export async function requireAdmin(minRole: AdminRole = "VIEWER", callbackPath?: string): Promise<AdminUser> {
   const admin = await getAdminSession();
 
   if (!admin) {
-    redirect("/admin/login");
+    const target = callbackPath ? `/admin?callbackUrl=${encodeURIComponent(callbackPath)}` : "/admin";
+    redirect(target);
   }
 
   if (!hasRole(admin.role, minRole)) {

@@ -1,23 +1,28 @@
 import cors from "cors";
 import { env } from "./env";
 
-const allowedOrigins = [
-  env.FRONTEND_ORIGIN,
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-];
+// Parse allowed frontend origins from comma-separated list
+const configuredOrigins = (env.FRONTEND_ORIGIN || "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
+const allowedOrigins = Array.from(
+  new Set([
+    ...configuredOrigins,
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+  ])
+);
 
 export const corsOptions: cors.CorsOptions = {
   origin: (origin, callback) => {
-    // Allow requests with no origin (like mobile apps, curl, server-to-server)
+    // Allow requests with no origin (such as mobile apps, curl, or server-to-server proxies)
     if (!origin) return callback(null, true);
 
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
+    const normalizedOrigin = origin.trim().replace(/\/$/, "");
 
-    // In production, check if origin matches frontend domain
-    if (env.isProduction && origin === env.FRONTEND_ORIGIN) {
+    if (allowedOrigins.includes(normalizedOrigin)) {
       return callback(null, true);
     }
 

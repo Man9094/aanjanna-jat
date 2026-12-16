@@ -1,3 +1,7 @@
+import path from "path";
+import dotenv from "dotenv";
+dotenv.config({ path: path.resolve(__dirname, "../.env") });
+
 import http from "http";
 import { app } from "./app";
 import { prisma } from "./config/database";
@@ -7,11 +11,11 @@ async function runTests() {
   console.log("RUNNING SECURITY & BACKEND INTEGRITY TESTS");
   console.log("==========================================\n");
 
-  // Spin up test server in-process on an ephemeral port
+  // Spin up test server in-process on an ephemeral port on 127.0.0.1
   const server = http.createServer(app);
-  await new Promise<void>((resolve) => server.listen(0, resolve));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address() as any;
-  const baseUrl = `http://localhost:${address.port}`;
+  const baseUrl = `http://127.0.0.1:${address.port}`;
 
   async function request(path: string, options: {
     method?: string;
@@ -22,6 +26,7 @@ async function runTests() {
     const url = new URL(path, baseUrl);
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
+      Host: "localhost",
       ...(options.headers || {}),
     };
     if (options.token) {
@@ -35,10 +40,11 @@ async function runTests() {
     });
 
     let data: any;
+    const text = await res.text();
     try {
-      data = await res.json();
+      data = JSON.parse(text);
     } catch {
-      data = await res.text();
+      data = text;
     }
 
     return { status: res.status, data, headers: res.headers };
@@ -60,25 +66,33 @@ async function runTests() {
   try {
     // TEST 1: Health check
     const health = await request("/api/health");
-    assert(health.status === 200 && health.data.status === "ok", "1. Backend health check returns 200 OK");
+    assert(health.status === 200 && health.data?.status === "ok", "1. Backend health check returns 200 OK");
 
     // TEST 2: Unauthenticated admin endpoint returns 401
     const unauth = await request("/api/admin/stats");
     assert(unauth.status === 401, "2. Unauthenticated admin endpoint returns 401");
 
-    // TEST 3: Invalid login returns 401 generic error
+    // TEST 3: Invalid login password returns 401 generic error
     const badLogin = await request("/api/auth/login", {
       method: "POST",
-      body: { email: "admin@aanjanajat.org", password: "wrong" },
+      body: { email: "manchaudhary5005@gmail.com", password: "wrong" },
     });
     assert(badLogin.status === 401 && badLogin.data.error === "Invalid email or password.", "3. Invalid login returns 401 with generic error");
 
-    // TEST 4: Valid login returns JWT token and admin info
+    // TEST 3B: Unauthorized email is blocked with 401
+    const unauthorizedEmail = await request("/api/auth/login", {
+      method: "POST",
+      body: { email: "unauthorized@example.com", password: "Admin@Aanjana2026" },
+    });
+    assert(unauthorizedEmail.status === 401, "3b. Unauthorized email attempt is rejected with 401");
+
+    // TEST 4: Valid login returns JWT token and admin info for authorized admin
     const goodLogin = await request("/api/auth/login", {
       method: "POST",
-      body: { email: "admin@aanjanajat.org", password: "Admin@Aanjana2026" },
+      body: { email: "manchaudhary5005@gmail.com", password: "Admin@Aanjana2026" },
     });
     assert(goodLogin.status === 200 && !!goodLogin.data.data.token, "4. Valid admin login returns 200 and JWT token");
+    assert(goodLogin.data.data.admin.email === "manchaudhary5005@gmail.com", "4b. Authenticated admin is verified as manchaudhary5005@gmail.com");
     const token = goodLogin.data.data.token;
 
     // TEST 5: Authenticated admin stats call returns 200 with real database counts
@@ -89,6 +103,9 @@ async function runTests() {
       stats.data.data.totalMembers >= 0,
       "5. Authenticated admin stats returns 200 with database verified gotras (>= 34)"
     );
+
+    // Ensure clean state for member tests
+    await prisma.member.deleteMany({ where: { contact: "9876543210" } }).catch(() => {});
 
     // TEST 6: Public membership form registration + Mass assignment protection
     const memberReg = await request("/api/members", {
@@ -234,10 +251,72 @@ async function runTests() {
       "19. Security headers (X-Content-Type-Options: nosniff, X-Frame-Options: DENY) present"
     );
 
+    // TEST 21: Authorized CSV Export returns text/csv
+    const csvExport = await request("/api/members/export", { token });
+    assert(
+      csvExport.status === 200 &&
+      typeof csvExport.data === "string" &&
+      csvExport.data.includes("Application ID") &&
+      csvExport.data.includes("Full Name"),
+      "21. Authorized member export returns valid CSV with headers"
+    );
+
+    // TEST 22: Update member status via PATCH /api/members/:id/status
+    const statusUpdate = await request(`/api/members/${createdMemberId}/status`, {
+      method: "PATCH",
+      token,
+      body: {
+        status: "APPROVED",
+        reviewNote: "Verified all documents and gotra validity",
+        adminNote: "Internal committee approved on 2026-11-24",
+      },
+    });
+    assert(
+      statusUpdate.status === 200 &&
+      statusUpdate.data.data.member.status === "APPROVED" &&
+      statusUpdate.data.data.member.adminNote === "Internal committee approved on 2026-11-24",
+      "22. Admin can update member status and private admin notes via PATCH"
+    );
+
+    // TEST 23: Update admin note via PATCH /api/members/:id/note
+    const noteUpdate = await request(`/api/members/${createdMemberId}/note`, {
+      method: "PATCH",
+      token,
+      body: { adminNote: "Follow up with village youth representative" },
+    });
+    assert(
+      noteUpdate.status === 200 &&
+      noteUpdate.data.data.member.adminNote === "Follow up with village youth representative",
+      "23. Admin can update private notes on member application"
+    );
+
+    // TEST 24: Duplicate registration prevention within 5 minutes
+    const duplicateReg = await request("/api/members", {
+      method: "POST",
+      body: {
+        name: "Ramesh Patel",
+        gotra: "solanki",
+        village: "Dethali",
+        district: "Patan",
+        state: "Gujarat",
+        contact: "9876543210",
+      },
+    });
+    assert(
+      duplicateReg.status === 200 || duplicateReg.status === 201,
+      "24. Duplicate submission within 5 minutes handled safely"
+    );
+    assert(
+      duplicateReg.data.data.id === createdMemberId &&
+      duplicateReg.data.data.message.includes("already received"),
+      "24b. Duplicate submission returns existing application without creating duplicate"
+    );
+
     // TEST 20: Clean up test directory, event, and announcement
     await request(`/api/directory/admin/${locId}`, { method: "DELETE", token });
     await request(`/api/events/admin/${eventId}`, { method: "DELETE", token });
     await request(`/api/announcements/${annId}`, { method: "DELETE", token });
+    await prisma.member.deleteMany({ where: { contact: "9876543210" } }).catch(() => {});
     assert(true, "20. Cleanup of temporary test entities completed");
 
   } finally {

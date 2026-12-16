@@ -9,6 +9,7 @@ export interface CreateMemberInput {
   village: string;
   district: string;
   state: string;
+  designation?: string;
   occupation?: string;
   bloodGroup?: string;
   contact: string;
@@ -36,22 +37,47 @@ export class MemberService {
   /**
    * Public membership registration.
    * Forces status to PENDING. Mass assignment protected.
+   * Prevents accidental duplicate submissions.
    */
   static async registerMember(data: CreateMemberInput) {
+    const contact = data.contact.trim();
+    const name = data.name.trim();
+
+    // Prevent duplicate submission within the last 5 minutes
+    const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+    const existingRecent = await prisma.member.findFirst({
+      where: {
+        contact,
+        name,
+        createdAt: { gte: fiveMinutesAgo },
+      },
+    });
+
+    if (existingRecent) {
+      return {
+        id: existingRecent.id,
+        memberId: existingRecent.memberId,
+        name: existingRecent.name,
+        status: existingRecent.status,
+        message: "Your application was already received and is pending review.",
+      };
+    }
+
     const memberId = await this.generateMemberId();
 
     const member = await prisma.member.create({
       data: {
         memberId,
-        name: data.name.trim(),
+        name,
         fatherOrSpouse: data.fatherOrSpouse?.trim() || null,
         gotra: data.gotra.trim(),
         village: data.village.trim(),
         district: data.district.trim(),
         state: data.state.trim(),
+        designation: data.designation?.trim() || "सक्रिय सदस्य",
         occupation: data.occupation?.trim() || null,
         bloodGroup: data.bloodGroup?.trim() || null,
-        contact: data.contact.trim(),
+        contact,
         photoUrl: data.photoUrl?.trim() || null,
         status: "PENDING", // Always PENDING for new applications
       },
@@ -71,6 +97,11 @@ export class MemberService {
    */
   static async listMembers(query: {
     status?: string;
+    gotra?: string;
+    village?: string;
+    district?: string;
+    startDate?: string;
+    endDate?: string;
     search?: string;
     page?: number;
     limit?: number;
@@ -85,6 +116,35 @@ export class MemberService {
       where.status = query.status;
     }
 
+    if (query.gotra && query.gotra.trim().length > 0 && query.gotra !== "ALL") {
+      where.gotra = { equals: query.gotra.trim() };
+    }
+
+    if (query.village && query.village.trim().length > 0) {
+      where.village = { contains: query.village.trim() };
+    }
+
+    if (query.district && query.district.trim().length > 0) {
+      where.district = { contains: query.district.trim() };
+    }
+
+    if (query.startDate || query.endDate) {
+      where.createdAt = {};
+      if (query.startDate) {
+        const start = new Date(query.startDate);
+        if (!isNaN(start.getTime())) {
+          where.createdAt.gte = start;
+        }
+      }
+      if (query.endDate) {
+        const end = new Date(query.endDate);
+        if (!isNaN(end.getTime())) {
+          end.setHours(23, 59, 59, 999);
+          where.createdAt.lte = end;
+        }
+      }
+    }
+
     if (query.search && query.search.trim().length > 0) {
       const term = query.search.trim();
       where.OR = [
@@ -92,6 +152,7 @@ export class MemberService {
         { memberId: { contains: term } },
         { gotra: { contains: term } },
         { village: { contains: term } },
+        { district: { contains: term } },
         { contact: { contains: term } },
       ];
     }
@@ -197,6 +258,186 @@ export class MemberService {
     });
 
     return updated;
+  }
+
+  static async updateStatus(
+    id: string,
+    reviewerId: string,
+    status: "PENDING" | "APPROVED" | "REJECTED",
+    reviewNote?: string,
+    adminNote?: string
+  ) {
+    const member = await prisma.member.findUnique({ where: { id } });
+    if (!member) {
+      throw new AppError("Member not found.", 404);
+    }
+
+    const updated = await prisma.member.update({
+      where: { id },
+      data: {
+        status,
+        reviewedBy: reviewerId,
+        reviewedAt: status === "PENDING" ? null : new Date(),
+        reviewNote: reviewNote !== undefined ? reviewNote?.trim() || null : member.reviewNote,
+        adminNote: adminNote !== undefined ? adminNote?.trim() || null : member.adminNote,
+      },
+    });
+
+    await AuditService.log({
+      action:
+        status === "APPROVED"
+          ? "MEMBER_APPROVED"
+          : status === "REJECTED"
+          ? "MEMBER_REJECTED"
+          : "MEMBER_STATUS_CHANGED",
+      targetType: "MEMBER",
+      targetId: id,
+      adminId: reviewerId,
+      metadata: {
+        memberId: updated.memberId,
+        memberName: updated.name,
+        previousStatus: member.status,
+        newStatus: status,
+        reviewNote,
+        adminNote,
+      },
+    });
+
+    return updated;
+  }
+
+  static async updateAdminNote(id: string, adminId: string, adminNote: string) {
+    const member = await prisma.member.findUnique({ where: { id } });
+    if (!member) {
+      throw new AppError("Member not found.", 404);
+    }
+
+    const updated = await prisma.member.update({
+      where: { id },
+      data: {
+        adminNote: adminNote.trim() || null,
+      },
+    });
+
+    await AuditService.log({
+      action: "MEMBER_NOTE_UPDATED",
+      targetType: "MEMBER",
+      targetId: id,
+      adminId,
+      metadata: {
+        memberId: updated.memberId,
+        memberName: updated.name,
+      },
+    });
+
+    return updated;
+  }
+
+  /**
+   * Sanitizes text to prevent CSV injection (formula injection).
+   */
+  private static sanitizeCsvField(val: string | number | null | undefined): string {
+    if (val === null || val === undefined) return '""';
+    let str = String(val).trim();
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+
+  /**
+   * Export authorized application records to CSV format.
+   */
+  static async exportMembersCsv(query: {
+    status?: string;
+    gotra?: string;
+    village?: string;
+    district?: string;
+    startDate?: string;
+    endDate?: string;
+    search?: string;
+  }): Promise<string> {
+    const where: any = {};
+
+    if (query.status && ["PENDING", "APPROVED", "REJECTED"].includes(query.status)) {
+      where.status = query.status;
+    }
+    if (query.gotra && query.gotra.trim().length > 0 && query.gotra !== "ALL") {
+      where.gotra = { equals: query.gotra.trim() };
+    }
+    if (query.village && query.village.trim().length > 0) {
+      where.village = { contains: query.village.trim() };
+    }
+    if (query.district && query.district.trim().length > 0) {
+      where.district = { contains: query.district.trim() };
+    }
+    if (query.startDate || query.endDate) {
+      where.createdAt = {};
+      if (query.startDate) {
+        const start = new Date(query.startDate);
+        if (!isNaN(start.getTime())) where.createdAt.gte = start;
+      }
+      if (query.endDate) {
+        const end = new Date(query.endDate);
+        if (!isNaN(end.getTime())) {
+          end.setHours(23, 59, 59, 999);
+          where.createdAt.lte = end;
+        }
+      }
+    }
+    if (query.search && query.search.trim().length > 0) {
+      const term = query.search.trim();
+      where.OR = [
+        { name: { contains: term } },
+        { memberId: { contains: term } },
+        { gotra: { contains: term } },
+        { village: { contains: term } },
+        { district: { contains: term } },
+        { contact: { contains: term } },
+      ];
+    }
+
+    const members = await prisma.member.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take: 5000,
+    });
+
+    const headers = [
+      "Application ID",
+      "Full Name",
+      "Father / Spouse",
+      "Gotra",
+      "Village",
+      "District",
+      "State",
+      "Designation",
+      "Contact",
+      "Status",
+      "Submission Date",
+      "Review Date",
+      "Review Note",
+      "Admin Note",
+    ];
+
+    const rows = members.map((m) => [
+      this.sanitizeCsvField(m.memberId),
+      this.sanitizeCsvField(m.name),
+      this.sanitizeCsvField(m.fatherOrSpouse),
+      this.sanitizeCsvField(m.gotra),
+      this.sanitizeCsvField(m.village),
+      this.sanitizeCsvField(m.district),
+      this.sanitizeCsvField(m.state),
+      this.sanitizeCsvField(m.designation),
+      this.sanitizeCsvField(m.contact),
+      this.sanitizeCsvField(m.status),
+      this.sanitizeCsvField(m.createdAt.toISOString()),
+      this.sanitizeCsvField(m.reviewedAt ? m.reviewedAt.toISOString() : null),
+      this.sanitizeCsvField(m.reviewNote),
+      this.sanitizeCsvField(m.adminNote),
+    ]);
+
+    return [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
   }
 
   static async verifyOfficialCard(memberId: string) {

@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { requireAdmin } from "@/services/admin-session";
+import { requireAdmin, getBackendInternalUrl } from "@/services/admin-session";
 import { Gotra, GotraSubmission } from "@/services/gotra.service";
 import GotrasClient from "./GotrasClient";
 
@@ -12,8 +12,7 @@ export default async function AdminGotrasPage() {
 
   const cookieStore = await cookies();
   const sessionToken = cookieStore.get("admin_session")?.value;
-  const apiUrl =
-    process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:5000";
+  const apiUrl = getBackendInternalUrl();
 
   let gotras: Gotra[] = [];
   let submissions: GotraSubmission[] = [];

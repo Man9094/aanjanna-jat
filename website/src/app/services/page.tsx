@@ -2,8 +2,16 @@
 
 import { motion } from "framer-motion";
 import {
-  GraduationCap, Stethoscope, HeartPulse, Briefcase,
-  Heart, Scale, Users, Wheat, Shield, Rocket, CheckCircle,
+  GraduationCap,
+  Stethoscope,
+  Briefcase,
+  Heart,
+  Scale,
+  Users,
+  Wheat,
+  Shield,
+  Rocket,
+  CheckCircle,
 } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
 import SectionHeading from "@/components/shared/SectionHeading";
@@ -13,7 +21,6 @@ import { useLanguage } from "@/context/LanguageContext";
 const iconMap: Record<string, React.ElementType> = {
   "graduation-cap": GraduationCap,
   stethoscope: Stethoscope,
-  "heart-pulse": HeartPulse,
   briefcase: Briefcase,
   heart: Heart,
   scale: Scale,
