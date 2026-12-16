@@ -2,6 +2,7 @@ import { Router } from "express";
 import { MemberController } from "./member.controller";
 import {
   createMemberSchema,
+  updateMemberSchema,
   reviewMemberSchema,
   updateMemberStatusSchema,
   updateAdminNoteSchema,
@@ -16,18 +17,34 @@ const router = Router();
 // Public registration endpoint
 router.post(
   "/",
-  rateLimit({ windowMs: 15 * 60 * 1000, maxRequests: 20, message: "Too many membership submissions. Please try again later." }),
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 20,
+    message: "Too many membership submissions. Please try again later.",
+  }),
   validateBody(createMemberSchema),
   MemberController.register
 );
-
-// Public verification for card QR scan
-router.get("/verify/:memberId", MemberController.verifyCard);
 
 // Protected Admin Endpoints
 router.get("/export", authenticate, authorize("VIEWER"), MemberController.exportCsv);
 router.get("/", authenticate, authorize("VIEWER"), MemberController.list);
 router.get("/:id", authenticate, authorize("VIEWER"), MemberController.getById);
+
+router.patch(
+  "/:id",
+  authenticate,
+  authorize("ADMIN"),
+  validateBody(updateMemberSchema),
+  MemberController.update
+);
+
+router.delete(
+  "/:id",
+  authenticate,
+  authorize("SUPER_ADMIN"),
+  MemberController.delete
+);
 
 router.post(
   "/:id/approve",

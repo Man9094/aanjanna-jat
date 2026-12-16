@@ -3,6 +3,7 @@ import { AuthService } from "./auth.service";
 import { sendSuccess } from "../../shared/utils/response";
 import { env } from "../../config/env";
 import { clearRateLimit } from "../../middleware/rate-limit";
+import { isDatabaseConnectivityError } from "../../middleware/error-handler";
 
 const COOKIE_NAME = "admin_session";
 const COOKIE_MAX_AGE = 8 * 60 * 60 * 1000; // 8 hours
@@ -27,8 +28,9 @@ function getCookieOptions(req: Request, maxAge?: number) {
 export class AuthController {
   static async login(req: Request, res: Response, next: NextFunction) {
     try {
-      const { username, password } = req.body;
-      const { token, admin } = await AuthService.login(username, password);
+      const { username, identifier, password } = req.body;
+      const loginUsername = username || identifier;
+      const { token, admin } = await AuthService.login(loginUsername, password);
 
       // Clear failed rate-limit attempts on success
       clearRateLimit("/api/auth/login", req);
@@ -38,6 +40,10 @@ export class AuthController {
 
       return sendSuccess(res, { admin, token }, 200, "Signed in successfully");
     } catch (err) {
+      // Do not consume brute-force attempts if database is temporarily unreachable (503)
+      if (isDatabaseConnectivityError(err)) {
+        clearRateLimit("/api/auth/login", req);
+      }
       next(err);
     }
   }
@@ -54,8 +60,8 @@ export class AuthController {
 
   static async me(req: Request, res: Response, next: NextFunction) {
     try {
-      const admin = await AuthService.getMe(req.admin!.id);
-      return sendSuccess(res, { admin });
+      // req.admin was already verified by authenticate middleware; avoid a duplicate DB round-trip.
+      return sendSuccess(res, { admin: req.admin });
     } catch (err) {
       next(err);
     }

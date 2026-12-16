@@ -6,6 +6,8 @@ export interface AdminUser {
   email?: string;
   name: string;
   role: "SUPER_ADMIN" | "ADMIN" | "EDITOR" | "VIEWER";
+  isActive?: boolean;
+  createdAt?: string;
 }
 
 export interface LoginResponse {
@@ -25,7 +27,10 @@ export interface MeResponse {
 }
 
 export class AuthService {
-  static async login(username: string, password: string): Promise<LoginResponse> {
+  static async login(
+    username: string,
+    password: string
+  ): Promise<LoginResponse> {
     return apiClient<LoginResponse>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ username, password }),

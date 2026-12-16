@@ -29,4 +29,17 @@ export class AdminController {
       next(err);
     }
   }
+
+  static async updateAdmin(req: Request, res: Response, next: NextFunction) {
+    try {
+      const admin = await AdminService.updateAdminAccount(
+        req.params.id,
+        req.body,
+        req.admin!.id
+      );
+      return sendSuccess(res, { admin }, 200, "Admin account updated successfully");
+    } catch (err) {
+      next(err);
+    }
+  }
 }

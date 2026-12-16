@@ -1,19 +1,24 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../shared/errors/AppError";
 import { AuditService } from "../audit/audit.service";
+import { cachedQuery, invalidateCacheTags, CACHE_TTL } from "../../shared/utils/cache";
 
 export class EventService {
   static async listPublished() {
-    return prisma.event.findMany({
-      where: { isPublished: true },
-      orderBy: { createdAt: "desc" },
-    });
+    return cachedQuery("events:public", ["events"], CACHE_TTL.LONG, () =>
+      prisma.event.findMany({
+        where: { isPublished: true },
+        orderBy: { createdAt: "desc" },
+      })
+    );
   }
 
   static async adminListAll() {
-    return prisma.event.findMany({
-      orderBy: { createdAt: "desc" },
-    });
+    return cachedQuery("events:admin", ["events"], CACHE_TTL.LONG, () =>
+      prisma.event.findMany({
+        orderBy: { createdAt: "desc" },
+      })
+    );
   }
 
   static async createEvent(data: any, adminId: string) {
@@ -33,6 +38,8 @@ export class EventService {
         createdBy: adminId,
       },
     });
+
+    invalidateCacheTags("events", "stats");
 
     await AuditService.log({
       action: "EVENT_CREATED",
@@ -70,6 +77,8 @@ export class EventService {
       },
     });
 
+    invalidateCacheTags("events", "stats");
+
     await AuditService.log({
       action: "EVENT_UPDATED",
       targetType: "EVENT",
@@ -92,6 +101,8 @@ export class EventService {
       data: { isPublished: !existing.isPublished },
     });
 
+    invalidateCacheTags("events", "stats");
+
     await AuditService.log({
       action: "EVENT_UPDATED",
       targetType: "EVENT",
@@ -110,6 +121,7 @@ export class EventService {
     }
 
     await prisma.event.delete({ where: { id } });
+    invalidateCacheTags("events", "stats");
 
     await AuditService.log({
       action: "EVENT_DELETED",

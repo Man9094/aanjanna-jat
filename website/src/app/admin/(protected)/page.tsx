@@ -1,7 +1,5 @@
-import { Suspense } from "react";
 import { cookies } from "next/headers";
-import { getAdminSession, getBackendInternalUrl } from "@/services/admin-session";
-import AdminLoginForm from "@/components/admin/AdminLoginForm";
+import { requireAdmin, fetchAdminBackend } from "@/services/admin-session";
 import {
   Users,
   UserCheck,
@@ -31,8 +29,6 @@ interface DashboardStatsData {
     status: string;
     createdAt: string;
   }>;
-  pendingGotraSubmissions: number;
-  totalGotras: number;
   totalVillages: number;
   totalEvents: number;
   totalAnnouncements: number;
@@ -53,9 +49,6 @@ const auditActionLabels: Record<string, { label: string; color: string }> = {
   MEMBER_APPROVED: { label: "Approved Member", color: "bg-emerald-100 text-emerald-800" },
   MEMBER_REJECTED: { label: "Rejected Member", color: "bg-red-100 text-red-800" },
   MEMBER_UPDATED: { label: "Updated Member", color: "bg-blue-100 text-blue-800" },
-  GOTRA_CREATED: { label: "Added Gotra", color: "bg-[#FAF2E0] text-[#B52A12]" },
-  GOTRA_APPROVED: { label: "Approved Gotra", color: "bg-emerald-100 text-emerald-800" },
-  GOTRA_REJECTED: { label: "Rejected Gotra", color: "bg-red-100 text-red-800" },
   DIRECTORY_CREATED: { label: "Added Directory Village", color: "bg-amber-100 text-amber-800" },
   DIRECTORY_UPDATED: { label: "Updated Directory", color: "bg-blue-100 text-blue-800" },
   EVENT_CREATED: { label: "Created Event", color: "bg-[#FAF2E0] text-[#D9A52B]" },
@@ -65,55 +58,28 @@ const auditActionLabels: Record<string, { label: string; color: string }> = {
 };
 
 export default async function AdminDashboard() {
-  const admin = await getAdminSession();
+  const [admin, remoteStats, cookieStore] = await Promise.all([
+    requireAdmin("VIEWER"),
+    fetchAdminBackend<Partial<DashboardStatsData>>("/api/admin/stats"),
+    cookies(),
+  ]);
 
-  // If unauthenticated, render the admin login entry page directly at /admin
-  if (!admin) {
-    return (
-      <Suspense fallback={<div className="min-h-[85vh] bg-[#FAF9F7]" />}>
-        <AdminLoginForm />
-      </Suspense>
-    );
-  }
-
-  const cookieStore = await cookies();
-  const sessionToken = cookieStore.get("admin_session")?.value;
   const rawLang = cookieStore.get("app_language")?.value;
   const currentLang: "hi" | "gu" | "en" =
-    rawLang && ["gu", "hi", "en"].includes(rawLang) ? (rawLang as any) : "hi";
+    rawLang === "gu" || rawLang === "hi" || rawLang === "en" ? rawLang : "hi";
 
-  const apiUrl = getBackendInternalUrl();
-
-  let stats: DashboardStatsData = {
+  const stats: DashboardStatsData = {
     totalMembers: 0,
     pendingMembers: 0,
     approvedMembers: 0,
     rejectedMembers: 0,
     recentMembers: [],
-    pendingGotraSubmissions: 0,
-    totalGotras: 0,
     totalVillages: 0,
     totalEvents: 0,
     totalAnnouncements: 0,
     recentAuditLogs: [],
+    ...(remoteStats || {}),
   };
-
-  try {
-    const res = await fetch(`${apiUrl}/api/admin/stats`, {
-      headers: {
-        Cookie: `admin_session=${sessionToken}`,
-        Authorization: `Bearer ${sessionToken}`,
-      },
-      cache: "no-store",
-    });
-
-    if (res.ok) {
-      const json = await res.json();
-      stats = { ...stats, ...(json.data || {}) };
-    }
-  } catch (err) {
-    console.error("Failed to fetch dashboard stats from backend:", err);
-  }
 
   const {
     totalMembers,
@@ -140,9 +106,17 @@ export default async function AdminDashboard() {
               : "Dashboard Overview"}
           </h1>
           <p className="mt-1 text-sm text-[#777]">
-            {currentLang === "gu" ? "પ્રમાણિત સત્તાવાર" : currentLang === "hi" ? "प्राधिकृत प्रशासनिक सत्र" : "Authenticated as"}{" "}
+            {currentLang === "gu"
+              ? "પ્રમાણિત સત્તાવાર"
+              : currentLang === "hi"
+              ? "प्राधिकृत प्रशासनिक सत्र"
+              : "Authenticated as"}{" "}
             <strong className="text-[#8B1E1E]">{admin.name}</strong> ({admin.role}).{" "}
-            {currentLang === "gu" ? "લાઇવ ડેટાબેઝ મેટ્રિક્સ." : currentLang === "hi" ? "लाइव डेटाबेस मेट्रिक्स।" : "Live database metrics."}
+            {currentLang === "gu"
+              ? "લાઇવ ડેટાબેઝ મેટ્રિક્સ."
+              : currentLang === "hi"
+              ? "लाइव डेटाबेस मेट्रिक्स।"
+              : "Live database metrics."}
           </p>
         </div>
       </div>
@@ -239,7 +213,8 @@ export default async function AdminDashboard() {
               href="/admin/members?status=PENDING"
               className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B1E1E] hover:underline"
             >
-              {currentLang === "gu" ? "બધા જુઓ" : currentLang === "hi" ? "सभी देखें" : "View All"} <ArrowRight size={12} />
+              {currentLang === "gu" ? "બધા જુઓ" : currentLang === "hi" ? "सभी देखें" : "View All"}{" "}
+              <ArrowRight size={12} />
             </Link>
           </div>
 
@@ -254,7 +229,7 @@ export default async function AdminDashboard() {
                     ? "कोई लंबित सदस्यता अनुरोध नहीं है"
                     : "No pending membership applications"
                 }
-                titleHi="સૌ સભ્યપદ વિનંતીઓ પર પ્રક્રિયા થઈ ચૂકી છે"
+                titleHi="सौ सदस्यता अनुरोधों पर कार्यवाही हो चुकी है"
                 description={
                   currentLang === "gu"
                     ? "સબમિટ કરેલી તમામ સભ્યપદ વિનંતીઓ પર પ્રક્રિયા કરવામાં આવી છે."
@@ -294,7 +269,11 @@ export default async function AdminDashboard() {
                             href={`/admin/members/${member.id}`}
                             className="text-xs font-semibold text-[#8B1E1E] hover:underline"
                           >
-                            {currentLang === "gu" ? "સમીક્ષા કરો →" : currentLang === "hi" ? "समीक्षा करें →" : "Review →"}
+                            {currentLang === "gu"
+                              ? "સમીક્ષા કરો →"
+                              : currentLang === "hi"
+                              ? "समीक्षा करें →"
+                              : "Review →"}
                           </Link>
                         </td>
                       </tr>
@@ -330,7 +309,8 @@ export default async function AdminDashboard() {
                 href="/admin/audit-logs"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B1E1E] hover:underline"
               >
-                {currentLang === "gu" ? "તમામ લૉગ્સ" : currentLang === "hi" ? "सभी लॉग" : "All Logs"} <ArrowRight size={12} />
+                {currentLang === "gu" ? "તમામ લૉગ્સ" : currentLang === "hi" ? "सभी लॉग" : "All Logs"}{" "}
+                <ArrowRight size={12} />
               </Link>
             )}
           </div>
@@ -351,9 +331,14 @@ export default async function AdminDashboard() {
                     color: "bg-gray-100 text-gray-700",
                   };
                   return (
-                    <div key={log.id} className="flex items-center justify-between px-5 py-3 text-xs hover:bg-[#FAF9F7] transition-colors">
+                    <div
+                      key={log.id}
+                      className="flex items-center justify-between px-5 py-3 text-xs hover:bg-[#FAF9F7] transition-colors"
+                    >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className={`inline-block rounded-full px-2 py-0.5 font-semibold text-[10px] shrink-0 ${badge.color}`}>
+                        <span
+                          className={`inline-block rounded-full px-2 py-0.5 font-semibold text-[10px] shrink-0 ${badge.color}`}
+                        >
                           {badge.label}
                         </span>
                         <span className="text-[#666] truncate font-medium">

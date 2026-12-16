@@ -1,12 +1,12 @@
 import { Request, Response, NextFunction } from "express";
 import { DirectoryService } from "./directory.service";
-import { sendSuccess } from "../../shared/utils/response";
+import { sendSuccess, sendPublicSuccess } from "../../shared/utils/response";
 
 export class DirectoryController {
   static async listPublic(_req: Request, res: Response, next: NextFunction) {
     try {
       const villages = await DirectoryService.getActiveVillages();
-      return sendSuccess(res, { villages, count: villages.length });
+      return sendPublicSuccess(res, { villages, count: villages.length }, 30, 120);
     } catch (err) {
       next(err);
     }

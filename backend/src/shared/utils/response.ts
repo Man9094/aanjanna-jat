@@ -13,6 +13,19 @@ export function sendSuccess<T>(
   });
 }
 
+export function sendPublicSuccess<T>(
+  res: Response,
+  data: T,
+  maxAgeSec = 15,
+  swrSec = 60
+) {
+  res.setHeader(
+    "Cache-Control",
+    `public, max-age=${maxAgeSec}, stale-while-revalidate=${swrSec}`
+  );
+  return sendSuccess(res, data, 200);
+}
+
 export function sendError(
   res: Response,
   message: string,

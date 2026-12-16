@@ -1,9 +1,60 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
+import {
+  Poppins,
+  Cinzel,
+  Playfair_Display,
+  Noto_Sans_Devanagari,
+  Noto_Sans_Gujarati,
+  Noto_Serif_Devanagari,
+  Noto_Serif_Gujarati,
+} from "next/font/google";
 import "./globals.css";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import PublicShell from "@/components/layout/PublicShell";
 import { LanguageProvider, Language } from "@/context/LanguageContext";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-loaded-poppins",
+});
+
+const cinzel = Cinzel({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-loaded-cinzel",
+});
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-loaded-playfair",
+});
+
+const notoSansDevanagari = Noto_Sans_Devanagari({
+  subsets: ["devanagari"],
+  display: "swap",
+  variable: "--font-loaded-noto-sans-dev",
+});
+
+const notoSansGujarati = Noto_Sans_Gujarati({
+  subsets: ["gujarati"],
+  display: "swap",
+  variable: "--font-loaded-noto-sans-guj",
+});
+
+const notoSerifDevanagari = Noto_Serif_Devanagari({
+  subsets: ["devanagari"],
+  display: "swap",
+  variable: "--font-loaded-noto-serif-dev",
+});
+
+const notoSerifGujarati = Noto_Serif_Gujarati({
+  subsets: ["gujarati"],
+  display: "swap",
+  variable: "--font-loaded-noto-serif-guj",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -80,7 +131,9 @@ export default async function RootLayout({
 }) {
   const cookieStore = await cookies();
   const rawLang = cookieStore.get("app_language")?.value;
-  const initialLang: Language = (rawLang && ["gu", "hi", "en"].includes(rawLang)) ? (rawLang as Language) : "hi";
+  const initialLang: Language =
+    rawLang && ["gu", "hi", "en"].includes(rawLang) ? (rawLang as Language) : "hi";
+
   const organizationSchema = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -102,9 +155,7 @@ export default async function RootLayout({
       contactType: "community support",
       availableLanguage: ["Hindi", "Gujarati", "English"],
     },
-    sameAs: [
-      "https://www.instagram.com/aanjanajatmahasabha",
-    ],
+    sameAs: ["https://www.instagram.com/aanjanajatmahasabha"],
   };
 
   const breadcrumbListSchema = {
@@ -138,20 +189,27 @@ export default async function RootLayout({
     ],
   };
 
+  const fontVariables = [
+    poppins.variable,
+    cinzel.variable,
+    playfair.variable,
+    notoSansDevanagari.variable,
+    notoSansGujarati.variable,
+    notoSerifDevanagari.variable,
+    notoSerifGujarati.variable,
+  ].join(" ");
+
   return (
-    <html lang={initialLang} className="h-full bg-[#FFF9EC] overflow-x-hidden" suppressHydrationWarning>
+    <html
+      lang={initialLang}
+      className={`h-full bg-[#FFF9EC] overflow-x-hidden ${fontVariables}`}
+      suppressHydrationWarning
+    >
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
         <link rel="icon" href="/logo.png" type="image/png" />
         <link rel="apple-touch-icon" href="/logo.png" />
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#B52A12" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700;800&family=Noto+Serif+Devanagari:wght@600;700;800&family=Noto+Serif+Gujarati:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Poppins:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -167,9 +225,7 @@ export default async function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-[#FFF9EC] text-[#29211D] font-poppins antialiased selection:bg-[#B52A12]/15 selection:text-[#B52A12] overflow-x-hidden">
         <LanguageProvider initialLanguage={initialLang}>
-          <Navbar />
-          <main className="flex-1" id="main-content">{children}</main>
-          <Footer />
+          <PublicShell>{children}</PublicShell>
         </LanguageProvider>
       </body>
     </html>

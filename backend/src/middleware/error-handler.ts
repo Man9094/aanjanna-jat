@@ -2,6 +2,24 @@ import { Request, Response, NextFunction } from "express";
 import { AppError } from "../shared/errors/AppError";
 import { env } from "../config/env";
 
+export interface PrismaLikeError extends Error {
+  code?: string;
+}
+
+export function isDatabaseConnectivityError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const { code = "", message = "" } = err as PrismaLikeError;
+  if (code === "P1001" || code === "P1002" || code === "P1017") {
+    return true;
+  }
+  return (
+    code === "P2010" &&
+    (message.includes("Server selection timeout") ||
+      message.includes("No available servers") ||
+      message.includes("received fatal alert: InternalError"))
+  );
+}
+
 export function errorHandler(
   err: Error,
   _req: Request,
@@ -20,6 +38,16 @@ export function errorHandler(
     return res.status(400).json({
       success: false,
       error: "Malformed JSON request body.",
+    });
+  }
+
+  // Handle MongoDB Atlas / Prisma connectivity failures cleanly without leaking internals
+  if (isDatabaseConnectivityError(err as PrismaLikeError)) {
+    console.error("[Backend Error][DB Connectivity]:", err);
+    return res.status(503).json({
+      success: false,
+      error:
+        "Database connection timed out while connecting to MongoDB Atlas. Confirm the cluster is active (not paused) and your current IP or 0.0.0.0/0 (for dev) is allowed under Atlas Network Access.",
     });
   }
 

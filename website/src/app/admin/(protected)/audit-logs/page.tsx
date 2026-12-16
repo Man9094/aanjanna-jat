@@ -1,5 +1,4 @@
-import { cookies } from "next/headers";
-import { requireAdmin, getBackendInternalUrl } from "@/services/admin-session";
+import { requireAdmin, fetchAdminBackend } from "@/services/admin-session";
 import { ScrollText } from "lucide-react";
 import { AuditLogItem } from "@/services/audit.service";
 
@@ -15,31 +14,13 @@ const actionColors: Record<string, string> = {
 };
 
 export default async function AuditLogsPage() {
-  // SUPER_ADMIN only: enforced server-side
-  await requireAdmin("SUPER_ADMIN");
+  // SUPER_ADMIN only: enforced server-side in parallel with data fetch
+  const [, data] = await Promise.all([
+    requireAdmin("SUPER_ADMIN"),
+    fetchAdminBackend<{ logs: AuditLogItem[] }>("/api/audit?limit=100"),
+  ]);
 
-  const cookieStore = await cookies();
-  const sessionToken = cookieStore.get("admin_session")?.value;
-  const apiUrl = getBackendInternalUrl();
-
-  let logs: AuditLogItem[] = [];
-
-  try {
-    const res = await fetch(`${apiUrl}/api/audit?limit=100`, {
-      headers: {
-        Cookie: `admin_session=${sessionToken}`,
-        Authorization: `Bearer ${sessionToken}`,
-      },
-      cache: "no-store",
-    });
-
-    if (res.ok) {
-      const json = await res.json();
-      logs = json.data?.logs || [];
-    }
-  } catch (err) {
-    console.error("Failed to fetch audit logs from backend:", err);
-  }
+  const logs: AuditLogItem[] = data?.logs || [];
 
   return (
     <div className="space-y-6">

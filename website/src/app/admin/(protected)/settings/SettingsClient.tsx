@@ -36,7 +36,6 @@ export default function SettingsClient({
 }: SettingsClientProps) {
   const router = useRouter();
 
-  // Change Password state
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -46,7 +45,6 @@ export default function SettingsClient({
   const [passError, setPassError] = useState<string | null>(null);
   const [passSuccess, setPassSuccess] = useState<string | null>(null);
 
-  // New Admin creation (SUPER_ADMIN only)
   const [showCreateAdminModal, setShowCreateAdminModal] = useState(false);
   const [newAdminUsername, setNewAdminUsername] = useState("");
   const [newAdminEmail, setNewAdminEmail] = useState("");
@@ -54,6 +52,7 @@ export default function SettingsClient({
   const [newAdminPassword, setNewAdminPassword] = useState("");
   const [newAdminRole, setNewAdminRole] = useState<AdminRole>("ADMIN");
   const [adminLoading, setAdminLoading] = useState(false);
+  const [updatingAdminId, setUpdatingAdminId] = useState<string | null>(null);
   const [adminError, setAdminError] = useState<string | null>(null);
   const [adminSuccess, setAdminSuccess] = useState<string | null>(null);
 
@@ -87,8 +86,10 @@ export default function SettingsClient({
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-    } catch (err: any) {
-      setPassError(err?.message || "Failed to update password.");
+    } catch (err: unknown) {
+      setPassError(
+        err instanceof Error ? err.message : "Failed to update password."
+      );
     } finally {
       setPassLoading(false);
     }
@@ -102,31 +103,75 @@ export default function SettingsClient({
     setAdminError(null);
 
     try {
+      const normalizedUsername = newAdminUsername.trim().toLowerCase();
       await AdminAuthService.createAdminUser({
-        username: newAdminUsername.trim(),
-        email: newAdminEmail.trim().toLowerCase() || `${newAdminUsername.trim()}@aanjanajat.org`,
+        username: normalizedUsername,
+        email:
+          newAdminEmail.trim().toLowerCase() ||
+          `${normalizedUsername}@aanjanajat.org`,
         name: newAdminName.trim(),
         password: newAdminPassword,
         role: newAdminRole,
       });
 
-      setAdminSuccess(`Created admin account for @${newAdminUsername}`);
+      setAdminSuccess(`Created admin account for @${normalizedUsername}`);
       setShowCreateAdminModal(false);
       setNewAdminUsername("");
       setNewAdminEmail("");
       setNewAdminName("");
       setNewAdminPassword("");
       router.refresh();
-    } catch (err: any) {
-      setAdminError(err?.message || "Failed to create admin user.");
+    } catch (err: unknown) {
+      setAdminError(
+        err instanceof Error ? err.message : "Failed to create admin user."
+      );
     } finally {
       setAdminLoading(false);
     }
   };
 
+  const handleToggleAdminActive = async (adm: AdminUser) => {
+    if (adm.id === currentAdmin.id || updatingAdminId) return;
+    setUpdatingAdminId(adm.id);
+    setAdminError(null);
+    setAdminSuccess(null);
+    try {
+      const nextActive = adm.isActive === false;
+      await AdminAuthService.updateAdminUser(adm.id, { isActive: nextActive });
+      setAdminSuccess(
+        `${adm.name} account ${nextActive ? "reactivated" : "deactivated"}.`
+      );
+      router.refresh();
+    } catch (err: unknown) {
+      setAdminError(
+        err instanceof Error ? err.message : "Failed to update admin status."
+      );
+    } finally {
+      setUpdatingAdminId(null);
+    }
+  };
+
+  const handleChangeAdminRole = async (adm: AdminUser, role: AdminRole) => {
+    if (adm.id === currentAdmin.id || updatingAdminId || adm.role === role)
+      return;
+    setUpdatingAdminId(adm.id);
+    setAdminError(null);
+    setAdminSuccess(null);
+    try {
+      await AdminAuthService.updateAdminUser(adm.id, { role });
+      setAdminSuccess(`Updated ${adm.name} role to ${role}.`);
+      router.refresh();
+    } catch (err: unknown) {
+      setAdminError(
+        err instanceof Error ? err.message : "Failed to update admin role."
+      );
+    } finally {
+      setUpdatingAdminId(null);
+    }
+  };
+
   return (
     <div className="space-y-8">
-      {/* Page Title */}
       <div>
         <h1 className="text-2xl font-bold text-[#1a1a1a]">Admin Settings</h1>
         <p className="mt-1 text-sm text-[#777]">
@@ -135,11 +180,9 @@ export default function SettingsClient({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Profile Card & Change Password */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Admin Profile */}
           <div className="rounded-xl border border-[#E5DDD3] bg-white p-6 shadow-sm">
-            <h2 className="text-sm font-bold text-[#1a1a1a] uppercase tracking-wider text-[11px] text-[#888]">
+            <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#888]">
               Your Profile
             </h2>
             <div className="mt-4 flex items-center gap-4">
@@ -168,7 +211,6 @@ export default function SettingsClient({
             </div>
           </div>
 
-          {/* Change Password */}
           <div className="rounded-xl border border-[#E5DDD3] bg-white p-6 shadow-sm">
             <div className="flex items-center gap-2.5 mb-1">
               <KeyRound size={18} className="text-[#8B1E1E]" />
@@ -277,9 +319,7 @@ export default function SettingsClient({
           </div>
         </div>
 
-        {/* Right Column: Security Policy & Super Admin Controls */}
         <div className="space-y-6">
-          {/* Security Standards */}
           <div className="rounded-xl border border-[#E5DDD3] bg-white p-5 shadow-sm">
             <div className="flex items-center gap-2 mb-3">
               <Shield size={18} className="text-[#8B1E1E]" />
@@ -305,7 +345,6 @@ export default function SettingsClient({
             </ul>
           </div>
 
-          {/* Super Admin User Management */}
           {isSuperAdmin && (
             <div className="rounded-xl border border-[#E5DDD3] bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between mb-3">
@@ -329,30 +368,84 @@ export default function SettingsClient({
               {adminSuccess && (
                 <p className="mb-2 text-xs text-emerald-700 font-medium">{adminSuccess}</p>
               )}
+              {adminError && !showCreateAdminModal && (
+                <p className="mb-2 text-xs text-red-700 font-medium">{adminError}</p>
+              )}
 
               <div className="divide-y divide-[#F0ECE6]">
-                {adminList.map((adm) => (
-                  <div key={adm.id} className="py-2.5 flex items-center justify-between text-xs">
-                    <div>
-                      <p className="font-semibold text-[#1a1a1a]">{adm.name}</p>
-                      <p className="text-[11px] text-[#888]">@{adm.username || "admin"}</p>
+                {adminList.map((adm) => {
+                  const isSelf = adm.id === currentAdmin.id;
+                  const isActive = adm.isActive !== false;
+                  return (
+                    <div key={adm.id} className="py-3 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#1a1a1a] flex items-center gap-1.5">
+                            <span className="truncate">{adm.name}</span>
+                            {!isActive && (
+                              <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-[9px] font-bold text-red-700">
+                                DISABLED
+                              </span>
+                            )}
+                          </p>
+                          <p className="text-[11px] text-[#888] truncate">
+                            @{adm.username || "admin"}
+                            {adm.email ? ` • ${adm.email}` : ""}
+                          </p>
+                        </div>
+                        <span
+                          className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${
+                            roleBadge[adm.role] ?? roleBadge.VIEWER
+                          }`}
+                        >
+                          {adm.role}
+                        </span>
+                      </div>
+
+                      {!isSelf && (
+                        <div className="flex items-center justify-between gap-2 pt-1">
+                          <select
+                            value={adm.role}
+                            disabled={updatingAdminId === adm.id}
+                            onChange={(e) =>
+                              handleChangeAdminRole(adm, e.target.value as AdminRole)
+                            }
+                            aria-label={`Change role for ${adm.name}`}
+                            className="rounded border border-[#E5DDD3] bg-[#FAF9F7] px-2 py-1 text-[11px] font-medium text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
+                          >
+                            <option value="VIEWER">VIEWER</option>
+                            <option value="EDITOR">EDITOR</option>
+                            <option value="ADMIN">ADMIN</option>
+                            <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                          </select>
+
+                          <button
+                            type="button"
+                            disabled={updatingAdminId === adm.id}
+                            onClick={() => handleToggleAdminActive(adm)}
+                            className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                              isActive
+                                ? "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                                : "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                            }`}
+                          >
+                            {updatingAdminId === adm.id
+                              ? "Saving..."
+                              : isActive
+                              ? "Disable"
+                              : "Enable"}
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    <span
-                      className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        roleBadge[adm.role] ?? roleBadge.VIEWER
-                      }`}
-                    >
-                      {adm.role}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* MODAL: Create New Admin Account (SUPER_ADMIN) */}
       {showCreateAdminModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl border border-[#E5DDD3]">
@@ -377,7 +470,11 @@ export default function SettingsClient({
                   type="text"
                   required
                   value={newAdminUsername}
-                  onChange={(e) => setNewAdminUsername(e.target.value)}
+                  onChange={(e) =>
+                    setNewAdminUsername(
+                      e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, "")
+                    )
+                  }
                   placeholder="e.g. ramesh_admin"
                   className="mt-1 w-full rounded-lg border border-[#E5DDD3] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
                 />
@@ -399,11 +496,10 @@ export default function SettingsClient({
 
               <div>
                 <label className="block text-xs font-semibold text-[#555] uppercase">
-                  Email Address
+                  Email Address (Optional)
                 </label>
                 <input
                   type="email"
-                  required
                   value={newAdminEmail}
                   onChange={(e) => setNewAdminEmail(e.target.value)}
                   placeholder="e.g. ramesh@aanjanajat.org"
@@ -422,7 +518,7 @@ export default function SettingsClient({
                 >
                   <option value="VIEWER">VIEWER (Read-only data access)</option>
                   <option value="EDITOR">EDITOR (Manage events & announcements)</option>
-                  <option value="ADMIN">ADMIN (Approve members, gotras, directory)</option>
+                  <option value="ADMIN">ADMIN (Approve members & directory)</option>
                   <option value="SUPER_ADMIN">SUPER_ADMIN (Full system control)</option>
                 </select>
               </div>
@@ -448,7 +544,11 @@ export default function SettingsClient({
                   disabled={adminLoading}
                   className="flex-1 rounded-lg bg-[#8B1E1E] py-2.5 text-sm font-semibold text-white hover:bg-[#6B1515] transition-colors disabled:opacity-50"
                 >
-                  {adminLoading ? <Loader2 size={16} className="animate-spin mx-auto" /> : "Create Account"}
+                  {adminLoading ? (
+                    <Loader2 size={16} className="animate-spin mx-auto" />
+                  ) : (
+                    "Create Account"
+                  )}
                 </button>
                 <button
                   type="button"

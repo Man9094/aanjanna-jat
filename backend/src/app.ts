@@ -3,6 +3,7 @@ import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { corsOptions } from "./config/cors";
+import { compressJson } from "./middleware/compress";
 import { errorHandler } from "./middleware/error-handler";
 import authRoutes from "./modules/auth/auth.routes";
 import adminRoutes from "./modules/admin/admin.routes";
@@ -30,22 +31,32 @@ app.use((_req, res, next) => {
   next();
 });
 
-// CORS
+// CORS (supports comma-separated FRONTEND_ORIGIN list)
 app.use(cors(corsOptions));
 
 // Cookie Parser
 app.use(cookieParser());
 
-// Body Parsers
-app.use(express.json({ limit: "10mb" }));
+// Body Parsers (captures raw buffer for cryptographic Razorpay webhook verification)
+app.use(
+  express.json({
+    limit: "10mb",
+    verify: (req: Request, _res, buf) => {
+      req.rawBody = buf;
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+
+// Gzip compression for JSON payloads >= 1 KB
+app.use(compressJson);
 
 // Health Check
 app.get("/api/health", (_req: Request, res: Response) => {
   res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
-// API Routes
+// Core API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/members", memberRoutes);

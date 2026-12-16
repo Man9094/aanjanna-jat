@@ -1,12 +1,12 @@
 import { Request, Response, NextFunction } from "express";
 import { GotraService } from "./gotra.service";
-import { sendSuccess } from "../../shared/utils/response";
+import { sendSuccess, sendPublicSuccess } from "../../shared/utils/response";
 
 export class GotraController {
   static async listPublic(_req: Request, res: Response, next: NextFunction) {
     try {
       const gotras = await GotraService.getVerifiedGotras();
-      return sendSuccess(res, { gotras, count: gotras.length });
+      return sendPublicSuccess(res, { gotras, count: gotras.length }, 30, 120);
     } catch (err) {
       next(err);
     }

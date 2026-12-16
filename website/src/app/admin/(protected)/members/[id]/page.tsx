@@ -1,5 +1,4 @@
-import { cookies } from "next/headers";
-import { requireAdmin, hasRole, getBackendInternalUrl } from "@/services/admin-session";
+import { requireAdmin, hasRole, fetchAdminBackend } from "@/services/admin-session";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import MemberActions from "./MemberActions";
@@ -26,36 +25,18 @@ export default async function MemberDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const admin = await requireAdmin("VIEWER");
   const { id } = await params;
 
-  // Validate ID format — reject garbage
   if (!id || id.length < 5 || id.length > 50) {
     notFound();
   }
 
-  const cookieStore = await cookies();
-  const sessionToken = cookieStore.get("admin_session")?.value;
-  const apiUrl = getBackendInternalUrl();
+  const [admin, data] = await Promise.all([
+    requireAdmin("VIEWER"),
+    fetchAdminBackend<{ member?: Member }>(`/api/members/${id}`),
+  ]);
 
-  let member: Member | null = null;
-
-  try {
-    const res = await fetch(`${apiUrl}/api/members/${id}`, {
-      headers: {
-        Cookie: `admin_session=${sessionToken}`,
-        Authorization: `Bearer ${sessionToken}`,
-      },
-      cache: "no-store",
-    });
-
-    if (res.ok) {
-      const json = await res.json();
-      member = json.data?.member || null;
-    }
-  } catch (err) {
-    console.error("Failed to fetch member detail from backend:", err);
-  }
+  const member = data?.member || null;
 
   if (!member) {
     notFound();
@@ -90,8 +71,8 @@ export default async function MemberDetailPage({
   const infoFields = [
     { icon: User, label: "Full Name / पूरा नाम", value: member.name },
     { icon: User, label: "Father/Spouse / पिता/पति", value: member.fatherOrSpouse || "—" },
-    { icon: Award, label: "Designation / पद", value: member.designation || "सक्रिय सदस्य" },
     { icon: User, label: "Gotra / गोत्र", value: member.gotra },
+    { icon: Award, label: "Designation / पदनाम", value: member.designation || "सक्रिय सदस्य" },
     { icon: MapPin, label: "Village / गाँव", value: member.village },
     { icon: MapPin, label: "District / जिला", value: member.district },
     { icon: MapPin, label: "State / राज्य", value: member.state },
@@ -113,7 +94,6 @@ export default async function MemberDetailPage({
 
   return (
     <div className="space-y-6">
-      {/* Back Navigation */}
       <Link
         href="/admin/members"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-[#777] hover:text-[#8B1E1E] transition-colors"
@@ -125,15 +105,10 @@ export default async function MemberDetailPage({
       {/* Header Banner */}
       <div className="rounded-xl border border-[#E5DDD3] bg-white p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-start gap-4">
-          {/* Passport Photo Thumbnail */}
           <div className="relative h-20 w-16 sm:h-24 sm:w-20 shrink-0 overflow-hidden rounded-lg border-2 border-[#D9A52B] bg-[#FAF2E0] shadow-sm flex items-center justify-center">
             {member.photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={member.photoUrl}
-                alt={member.name}
-                className="h-full w-full object-cover"
-              />
+              <img src={member.photoUrl} alt={member.name} className="h-full w-full object-cover" />
             ) : (
               <div className="flex flex-col items-center justify-center text-center p-1 text-[#8B1E1E]">
                 <User size={28} className="opacity-60" />
@@ -152,33 +127,30 @@ export default async function MemberDetailPage({
                 {currentStatusMeta.label}
               </span>
             </div>
-            <p className="mt-1 font-mono text-sm font-bold text-[#8B1E1E]">
-              {member.memberId}
-            </p>
+            <p className="mt-1 font-mono text-sm font-bold text-[#8B1E1E]">{member.memberId}</p>
             <p className="text-xs text-[#777] mt-0.5">
               {member.designation || "सक्रिय सदस्य"} • {member.gotra} • {member.village}, {member.district}
             </p>
           </div>
         </div>
 
-        {/* Quick status indicator */}
         <div className="text-right sm:border-l sm:border-[#F0ECE6] sm:pl-6">
-          <p className="text-xs font-semibold text-[#999] uppercase tracking-wide">
-            Application Status
-          </p>
-          <p className="text-base font-bold text-[#1a1a1a] mt-0.5">
-            {member.status}
-          </p>
+          <p className="text-xs font-semibold text-[#999] uppercase tracking-wide">Application Status</p>
+          <p className="text-base font-bold text-[#1a1a1a] mt-0.5">{member.status}</p>
           {member.reviewedAt && (
             <p className="text-xs text-[#888] mt-0.5">
-              Reviewed on {new Date(member.reviewedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+              Reviewed on{" "}
+              {new Date(member.reviewedAt).toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              })}
             </p>
           )}
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Member Information Details */}
         <div className="lg:col-span-2 space-y-6">
           <div className="rounded-xl border border-[#E5DDD3] bg-white shadow-sm overflow-hidden">
             <div className="border-b border-[#E5DDD3] px-5 py-4 bg-[#FAF9F7] flex items-center justify-between">
@@ -197,10 +169,7 @@ export default async function MemberDetailPage({
                   key={field.label}
                   className="flex items-start gap-3 p-3 rounded-lg hover:bg-[#FAF9F7]/60 transition-colors"
                 >
-                  <field.icon
-                    size={16}
-                    className="mt-0.5 shrink-0 text-[#8B1E1E]/70"
-                  />
+                  <field.icon size={16} className="mt-0.5 shrink-0 text-[#8B1E1E]/70" />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-semibold text-[#999] uppercase tracking-wide">
                       {field.label}
@@ -214,7 +183,6 @@ export default async function MemberDetailPage({
             </div>
           </div>
 
-          {/* Internal Private Notes Display */}
           {member.adminNote && (
             <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-5 shadow-sm">
               <div className="flex items-center gap-2 text-amber-900 font-semibold text-xs uppercase tracking-wider mb-2">
@@ -227,7 +195,6 @@ export default async function MemberDetailPage({
             </div>
           )}
 
-          {/* Official Card Preview Section for Approved Members */}
           {member.status === "APPROVED" && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-5 shadow-sm">
               <div className="flex items-center justify-between pb-3 border-b border-emerald-200/60 mb-4">
@@ -272,10 +239,13 @@ export default async function MemberDetailPage({
                 <div className="text-xs space-y-1">
                   <p className="font-bold text-[#1a1a1a]">Official Vertical Lanyard Badge Ready</p>
                   <p className="text-[#666]">
-                    Credential ID: <span className="font-mono font-bold text-[#8B1E1E]">{member.memberId}</span>
+                    Credential ID:{" "}
+                    <span className="font-mono font-bold text-[#8B1E1E]">{member.memberId}</span>
                   </p>
                   <p className="text-[#666]">
-                    Holder: <strong className="text-[#29211D]">{member.name}</strong> ({member.designation || "सक्रिय सदस्य"})
+                    Holder:{" "}
+                    <strong className="text-[#29211D]">{member.name}</strong> (
+                    {member.designation || "सक्रिय सदस्य"})
                   </p>
                   <p className="text-emerald-700 text-[11px] font-medium flex items-center gap-1">
                     <CheckCircle2 size={13} />
@@ -287,9 +257,7 @@ export default async function MemberDetailPage({
           )}
         </div>
 
-        {/* Actions Panel */}
         <div className="space-y-4">
-          {/* Review Info Card */}
           {member.reviewedAt && (
             <div className="rounded-xl border border-[#E5DDD3] bg-white p-5 shadow-sm">
               <h3 className="text-xs font-bold text-[#999] uppercase tracking-wide">
@@ -310,7 +278,9 @@ export default async function MemberDetailPage({
                 </p>
                 {member.reviewNote && (
                   <div>
-                    <span className="text-[#999] text-xs uppercase font-semibold">Review Decision Note:</span>
+                    <span className="text-[#999] text-xs uppercase font-semibold">
+                      Review Decision Note:
+                    </span>
                     <p className="mt-1 text-[#1a1a1a] bg-[#FAF9F7] p-2.5 rounded border border-[#E5DDD3] text-xs">
                       {member.reviewNote}
                     </p>
@@ -320,7 +290,6 @@ export default async function MemberDetailPage({
             </div>
           )}
 
-          {/* Action Buttons & Status Controller */}
           {canModify && (
             <MemberActions
               memberId={member.id}

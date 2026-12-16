@@ -1,5 +1,4 @@
-import { cookies } from "next/headers";
-import { requireAdmin, getBackendInternalUrl } from "@/services/admin-session";
+import { requireAdmin, fetchAdminBackend } from "@/services/admin-session";
 import Link from "next/link";
 import {
   Users,
@@ -48,8 +47,6 @@ export default async function AdminMembersPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requireAdmin("VIEWER");
-
   const params = await searchParams;
   const status = typeof params.status === "string" ? params.status : undefined;
   const search = typeof params.search === "string" ? params.search : undefined;
@@ -57,42 +54,27 @@ export default async function AdminMembersPage({
   const district = typeof params.district === "string" ? params.district : undefined;
   const page = Math.max(1, parseInt(typeof params.page === "string" ? params.page : "1", 10));
 
-  const cookieStore = await cookies();
-  const sessionToken = cookieStore.get("admin_session")?.value;
-  const apiUrl = getBackendInternalUrl();
+  const query = new URLSearchParams();
+  if (status) query.set("status", status);
+  if (search) query.set("search", search);
+  if (gotra) query.set("gotra", gotra);
+  if (district) query.set("district", district);
+  query.set("page", String(page));
+  query.set("limit", String(ITEMS_PER_PAGE));
 
-  let members: Member[] = [];
-  let total = 0;
-  let totalPages = 1;
+  const [, data] = await Promise.all([
+    requireAdmin("VIEWER"),
+    fetchAdminBackend<{
+      members: Member[];
+      total: number;
+      totalPages: number;
+    }>(`/api/members?${query.toString()}`),
+  ]);
 
-  try {
-    const query = new URLSearchParams();
-    if (status) query.set("status", status);
-    if (search) query.set("search", search);
-    if (gotra) query.set("gotra", gotra);
-    if (district) query.set("district", district);
-    query.set("page", String(page));
-    query.set("limit", String(ITEMS_PER_PAGE));
+  const members: Member[] = data?.members || [];
+  const total = data?.total || 0;
+  const totalPages = data?.totalPages || 1;
 
-    const res = await fetch(`${apiUrl}/api/members?${query.toString()}`, {
-      headers: {
-        Cookie: `admin_session=${sessionToken}`,
-        Authorization: `Bearer ${sessionToken}`,
-      },
-      cache: "no-store",
-    });
-
-    if (res.ok) {
-      const json = await res.json();
-      members = json.data?.members || [];
-      total = json.data?.total || 0;
-      totalPages = json.data?.totalPages || 1;
-    }
-  } catch (err) {
-    console.error("Failed to fetch members from backend API:", err);
-  }
-
-  // Build Export CSV URL
   const exportQuery = new URLSearchParams();
   if (status) exportQuery.set("status", status);
   if (search) exportQuery.set("search", search);
@@ -100,7 +82,6 @@ export default async function AdminMembersPage({
   if (district) exportQuery.set("district", district);
   const exportUrl = `/api/members/export?${exportQuery.toString()}`;
 
-  // Helper to preserve filters when navigating pagination or tabs
   function buildUrl(overrides: Record<string, string | undefined>) {
     const p = new URLSearchParams();
     const finalStatus = overrides.status !== undefined ? overrides.status : status;
@@ -123,7 +104,6 @@ export default async function AdminMembersPage({
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-[#1a1a1a]">Membership Applications</h1>
@@ -132,7 +112,6 @@ export default async function AdminMembersPage({
           </p>
         </div>
 
-        {/* Action Button: Export Sanitized CSV */}
         <div className="flex items-center gap-3">
           <a
             href={exportUrl}
@@ -148,7 +127,6 @@ export default async function AdminMembersPage({
 
       {/* Filter Toolbar */}
       <div className="rounded-xl border border-[#E5DDD3] bg-white p-4 shadow-sm space-y-4">
-        {/* Top: Status Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0ECE6] pb-3">
           <div className="flex flex-wrap gap-2">
             {[
@@ -182,11 +160,9 @@ export default async function AdminMembersPage({
           )}
         </div>
 
-        {/* Bottom: Search, Gotra, District Form */}
         <form action="/admin/members" method="GET" className="grid grid-cols-1 sm:grid-cols-12 gap-3">
           {status && <input type="hidden" name="status" value={status} />}
 
-          {/* Keyword Search */}
           <div className="sm:col-span-5 relative">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#aaa]" />
             <input
@@ -198,7 +174,6 @@ export default async function AdminMembersPage({
             />
           </div>
 
-          {/* Gotra Filter Dropdown */}
           <div className="sm:col-span-3">
             <select
               name="gotra"
@@ -214,7 +189,6 @@ export default async function AdminMembersPage({
             </select>
           </div>
 
-          {/* District Filter Input */}
           <div className="sm:col-span-3">
             <input
               type="text"
@@ -225,7 +199,6 @@ export default async function AdminMembersPage({
             />
           </div>
 
-          {/* Filter Submit Button */}
           <div className="sm:col-span-1">
             <button
               type="submit"
@@ -279,21 +252,13 @@ export default async function AdminMembersPage({
                 const badge = statusBadge[member.status] ?? statusBadge.PENDING;
                 const BadgeIcon = badge.icon;
                 return (
-                  <tr
-                    key={member.id}
-                    className="hover:bg-[#FAF9F7] transition-colors"
-                  >
-                    {/* Applicant & Photo Thumbnail */}
+                  <tr key={member.id} className="hover:bg-[#FAF9F7] transition-colors">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
                         <div className="h-10 w-9 shrink-0 rounded overflow-hidden border border-[#D9A52B]/60 bg-[#FAF2E0] flex items-center justify-center">
                           {member.photoUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={member.photoUrl}
-                              alt=""
-                              className="h-full w-full object-cover"
-                            />
+                            <img src={member.photoUrl} alt="" className="h-full w-full object-cover" />
                           ) : (
                             <User size={16} className="text-[#8B1E1E]/50" />
                           )}
@@ -311,29 +276,19 @@ export default async function AdminMembersPage({
                         </div>
                       </div>
                     </td>
-
-                    {/* Member ID */}
                     <td className="px-5 py-3.5 font-mono text-xs font-bold text-[#8B1E1E]">
                       {member.memberId}
                     </td>
-
-                    {/* Gotra */}
                     <td className="px-5 py-3.5 text-xs font-medium text-[#29211D]">
                       {member.gotra}
                     </td>
-
-                    {/* Village / District */}
                     <td className="px-5 py-3.5 text-xs text-[#555]">
                       <div>{member.village}</div>
                       <div className="text-[10px] text-[#999]">{member.district}</div>
                     </td>
-
-                    {/* Contact */}
                     <td className="px-5 py-3.5 font-mono text-xs text-[#666] hidden md:table-cell">
                       {member.contact}
                     </td>
-
-                    {/* Status Badge */}
                     <td className="px-5 py-3.5">
                       <span
                         className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${badge.bg} ${badge.text}`}
@@ -342,8 +297,6 @@ export default async function AdminMembersPage({
                         {badge.label}
                       </span>
                     </td>
-
-                    {/* Submitted Date */}
                     <td className="px-5 py-3.5 text-xs text-[#999] hidden lg:table-cell">
                       {new Date(member.createdAt).toLocaleDateString("en-IN", {
                         day: "2-digit",
@@ -351,8 +304,6 @@ export default async function AdminMembersPage({
                         year: "numeric",
                       })}
                     </td>
-
-                    {/* Action Link */}
                     <td className="px-5 py-3.5 text-right">
                       <Link
                         href={`/admin/members/${member.id}`}
@@ -369,7 +320,6 @@ export default async function AdminMembersPage({
         )}
       </div>
 
-      {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between pt-2">
           <p className="text-xs text-[#999]">

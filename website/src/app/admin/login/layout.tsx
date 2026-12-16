@@ -6,15 +6,12 @@ export const metadata: Metadata = {
 };
 
 /**
- * The login page has its own layout that DOES NOT include
- * the admin sidebar/header (since the user isn't authenticated yet).
+ * Isolated layout for /admin/login (inherits only AdminRootLayout, not AdminProtectedLayout).
  */
 export default function AdminLoginLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <div className="admin-root min-h-screen bg-[#FAF9F7]">{children}</div>
-  );
+  return <>{children}</>;
 }
