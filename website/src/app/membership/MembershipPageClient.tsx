@@ -385,18 +385,23 @@ export default function MembershipPageClient() {
           ctx.restore();
         }
 
-        // Header Titles
+        // Header Titles (Unified Global Typography)
+        const siteFont =
+          typeof window !== "undefined"
+            ? getComputedStyle(document.body).fontFamily || "serif"
+            : "serif";
+
         ctx.textAlign = "left";
         ctx.fillStyle = "#B52A12";
-        ctx.font = "bold 36px 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Cinzel', sans-serif";
+        ctx.font = `bold 36px ${siteFont}`;
         ctx.fillText(labels.title, 165, 96);
 
         ctx.fillStyle = "#29211D";
-        ctx.font = "bold 18px 'Poppins', 'Noto Sans Gujarati', sans-serif";
+        ctx.font = `bold 18px ${siteFont}`;
         ctx.fillText(labels.titleEn, 165, 126);
 
         ctx.fillStyle = "#E66A16";
-        ctx.font = "bold 15px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+        ctx.font = `bold 15px ${siteFont}`;
         ctx.fillText(labels.tagline, 165, 154);
 
         // Header Gold Accent Hairline
@@ -441,13 +446,13 @@ export default function MembershipPageClient() {
           ctx.fill();
 
           ctx.fillStyle = "#FFFFFF";
-          ctx.font = "bold 44px sans-serif";
+          ctx.font = `bold 44px ${siteFont}`;
           ctx.textAlign = "center";
           const initial = formData.name ? formData.name.charAt(0) : "आ";
           ctx.fillText(initial, photoX + photoW / 2, photoY + 136);
 
           ctx.fillStyle = "#5C4E46";
-          ctx.font = "bold 15px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+          ctx.font = `bold 15px ${siteFont}`;
           ctx.fillText(labels.photoPlaceholder, photoX + photoW / 2, photoY + 220);
         }
 
@@ -455,11 +460,11 @@ export default function MembershipPageClient() {
         ctx.fillStyle = "#B52A12";
         ctx.fillRect(photoX, photoY + photoH + 12, photoW, 56);
         ctx.fillStyle = "#D9A52B";
-        ctx.font = "bold 12px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+        ctx.font = `bold 12px ${siteFont}`;
         ctx.textAlign = "center";
         ctx.fillText(labels.memberIdLabel, photoX + photoW / 2, photoY + photoH + 32);
         ctx.fillStyle = "#FFFFFF";
-        ctx.font = "bold 20px monospace";
+        ctx.font = `bold 20px ${siteFont}`;
         ctx.fillText(memberId, photoX + photoW / 2, photoY + photoH + 56);
 
         // Right Side: Colon-Aligned Traditional Form Details
@@ -481,11 +486,11 @@ export default function MembershipPageClient() {
         fields.forEach((f) => {
           ctx.textAlign = "left";
           ctx.fillStyle = "#5C4E46";
-          ctx.font = "bold 17px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+          ctx.font = `bold 17px ${siteFont}`;
           ctx.fillText(f.label, startFieldX, fieldY);
 
           ctx.fillStyle = "#29211D";
-          ctx.font = "bold 19px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+          ctx.font = `bold 19px ${siteFont}`;
           ctx.fillText(f.val, startFieldX + 130, fieldY);
 
           fieldY += fieldLineHeight;
@@ -512,16 +517,16 @@ export default function MembershipPageClient() {
         ctx.strokeRect(refBoxX, refBoxY, refBoxW, refBoxH);
 
         ctx.fillStyle = "#B52A12";
-        ctx.font = "bold 16px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+        ctx.font = `bold 16px ${siteFont}`;
         ctx.textAlign = "center";
         ctx.fillText(labels.verifiedTitle, refBoxX + refBoxW / 2, refBoxY + 42);
 
         ctx.fillStyle = "#29211D";
-        ctx.font = "bold 18px monospace";
+        ctx.font = `bold 18px ${siteFont}`;
         ctx.fillText(memberId, refBoxX + refBoxW / 2, refBoxY + 78);
 
         ctx.fillStyle = "#5C4E46";
-        ctx.font = "13px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+        ctx.font = `13px ${siteFont}`;
         ctx.fillText(labels.verifiedSub, refBoxX + refBoxW / 2, refBoxY + 112);
 
         // Right: Official Circular Seal Stamp & Authorized Signatory
@@ -544,7 +549,7 @@ export default function MembershipPageClient() {
           ctx.restore();
 
           ctx.fillStyle = "#B52A12";
-          ctx.font = "bold 13px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+          ctx.font = `bold 13px ${siteFont}`;
           ctx.textAlign = "center";
           ctx.fillText(labels.officialSeal, stampX, stampY + stampRadius + 20);
         }
@@ -559,22 +564,22 @@ export default function MembershipPageClient() {
         ctx.stroke();
 
         ctx.fillStyle = "#B52A12";
-        ctx.font = "bold 16px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+        ctx.font = `bold 16px ${siteFont}`;
         ctx.textAlign = "center";
         ctx.fillText(labels.signTitle, stampX, sigLineY + 24);
 
         ctx.fillStyle = "#5C4E46";
-        ctx.font = "13px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+        ctx.font = `13px ${siteFont}`;
         ctx.fillText(labels.signRoleFull, stampX, sigLineY + 44);
 
         // Motto Ribbon
         ctx.fillStyle = "#B52A12";
-        ctx.font = "bold 17px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+        ctx.font = `bold 17px ${siteFont}`;
         ctx.textAlign = "center";
         ctx.fillText(labels.motto, canvas.width / 2, 1085);
 
         ctx.fillStyle = "#D9A52B";
-        ctx.font = "bold 13px sans-serif";
+        ctx.font = `bold 13px ${siteFont}`;
         ctx.fillText(labels.mottoSub, canvas.width / 2, 1110);
 
         // Bottom Kesari Red Solid Banner
@@ -589,12 +594,12 @@ export default function MembershipPageClient() {
 
         // Footer Title
         ctx.fillStyle = "#FFFFFF";
-        ctx.font = "bold 34px 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif";
+        ctx.font = `bold 34px ${siteFont}`;
         ctx.textAlign = "center";
         ctx.fillText(labels.title, canvas.width / 2, footerY + 54);
 
         ctx.fillStyle = "#FFF9EC";
-        ctx.font = "bold 13px 'Poppins', 'Noto Sans Gujarati', sans-serif";
+        ctx.font = `bold 13px ${siteFont}`;
         ctx.fillText(labels.officialBadge, canvas.width / 2, footerY + 82);
 
         // Subtle diagonal security watermark for unapproved / preview applications
@@ -603,10 +608,10 @@ export default function MembershipPageClient() {
           ctx.translate(canvas.width / 2, canvas.height / 2);
           ctx.rotate(-Math.PI / 4);
           ctx.fillStyle = "rgba(181, 42, 18, 0.12)";
-          ctx.font = "bold 44px sans-serif";
+          ctx.font = `bold 44px ${siteFont}`;
           ctx.textAlign = "center";
           ctx.fillText("SAMPLE PREVIEW • सत्यापन लंबित", 0, -10);
-          ctx.font = "bold 24px sans-serif";
+          ctx.font = `bold 24px ${siteFont}`;
           ctx.fillText("PENDING ADMINISTRATIVE VERIFICATION", 0, 32);
           ctx.restore();
         }

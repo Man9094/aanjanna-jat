@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   GraduationCap,
@@ -15,10 +14,9 @@ import {
   Rocket,
 } from "lucide-react";
 import SectionHeading from "@/components/shared/SectionHeading";
+import Reveal from "@/components/shared/Reveal";
 import { services } from "@/data/services";
 import { useLanguage } from "@/context/LanguageContext";
-
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const iconMap: Record<string, React.ElementType> = {
   "graduation-cap": GraduationCap,
@@ -34,7 +32,6 @@ const iconMap: Record<string, React.ElementType> = {
 
 export default function ServicesPreview() {
   const { language, t } = useLanguage();
-  const shouldReduceMotion = useReducedMotion();
   const highlightedServices = services.slice(0, 6);
 
   return (
@@ -47,12 +44,11 @@ export default function ServicesPreview() {
 
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           {/* Left Column: Community Charter */}
-          <motion.div
-            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.55, ease: EASE }}
-            className="lg:col-span-4 bg-[#FAF2E0] p-6 sm:p-8 rounded-2xl border border-[#D9A52B]/35"
+          <Reveal
+            y={16}
+            duration={0.55}
+            className="lg:col-span-4"
+            innerClassName="bg-[#FAF2E0] p-6 sm:p-8 rounded-2xl border border-[#D9A52B]/35"
           >
             <h3 className="text-xl sm:text-2xl font-bold text-[#29211D] leading-snug mb-3 font-display">
               {language === "hi"
@@ -86,20 +82,20 @@ export default function ServicesPreview() {
                 </span>
               </div>
             </div>
-          </motion.div>
+          </Reveal>
 
           {/* Right Column: Editorial Services List */}
           <div className="lg:col-span-8 bg-white p-6 sm:p-8 rounded-2xl border border-[#D9A52B]/35 shadow-xs divide-y divide-[#D9A52B]/25">
             {highlightedServices.map((service, index) => {
               const IconComponent = iconMap[service.icon] || Heart;
               return (
-                <motion.div
+                <Reveal
                   key={service.id}
-                  initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-30px" }}
-                  transition={{ duration: 0.45, delay: index * 0.05, ease: EASE }}
-                  className="py-4 first:pt-0 last:pb-0 flex items-start gap-4 group"
+                  y={12}
+                  duration={0.45}
+                  delay={index * 0.05}
+                  className="py-4 first:pt-0 last:pb-0"
+                  innerClassName="flex items-start gap-4 group"
                 >
                   <div className="w-10 h-10 rounded-xl bg-[#FAF2E0] border border-[#D9A52B]/40 flex items-center justify-center text-[#B52A12] shrink-0 mt-0.5 transition-colors duration-200 group-hover:bg-[#B52A12] group-hover:text-white">
                     <IconComponent size={18} />
@@ -134,7 +130,7 @@ export default function ServicesPreview() {
                         : service.description}
                     </p>
                   </div>
-                </motion.div>
+                </Reveal>
               );
             })}
           </div>

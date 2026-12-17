@@ -1,8 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
 import PageHero from "@/components/shared/PageHero";
 import SectionHeading from "@/components/shared/SectionHeading";
+import Reveal from "@/components/shared/Reveal";
 import { keyObjectives, type ObjectiveItem } from "@/components/home/MissionSection";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
@@ -44,13 +44,13 @@ export default function MissionPageClient() {
             {keyObjectives.map((obj, index) => {
               const Icon = obj.icon;
               return (
-                <motion.div
+                <Reveal
                   key={obj.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.08 }}
-                  className="rounded-2xl bg-white border border-[#D9A52B]/40 p-6 hover:border-[#B52A12] hover:shadow-md transition-all flex items-start gap-5"
+                  y={20}
+                  duration={0.5}
+                  delay={index * 0.06}
+                  className="h-full"
+                  innerClassName="h-full rounded-2xl bg-white border border-[#D9A52B]/40 p-6 hover:border-[#B52A12] hover:shadow-md transition-all flex items-start gap-5"
                 >
                   <div className="w-12 h-12 shrink-0 rounded-2xl bg-[#FAF2E0] border border-[#D9A52B]/60 text-[#B52A12] flex items-center justify-center font-bold text-lg shadow-xs">
                     <Icon className="w-5 h-5 text-[#B52A12]" />
@@ -63,7 +63,7 @@ export default function MissionPageClient() {
                       {getObjectiveDesc(obj)}
                     </p>
                   </div>
-                </motion.div>
+                </Reveal>
               );
             })}
           </div>
@@ -73,7 +73,7 @@ export default function MissionPageClient() {
       {/* Organizational Contact / Support Banner */}
       <section className="py-14 bg-[#B52A12] text-white border-t border-[#D9A52B]">
         <div className="max-w-5xl mx-auto px-6 text-center space-y-6">
-          <h2 className="text-2xl md:text-3xl font-bold font-devanagari">
+          <h2 className="text-2xl md:text-3xl font-bold">
             {language === "hi"
               ? "इन उद्देश्यों को सफल बनाने हेतु महासभा से जुड़ें"
               : language === "gu"

@@ -2,13 +2,12 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { Images, X, ZoomIn, Download } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
+import Reveal from "@/components/shared/Reveal";
 import { galleryImages, galleryAlbums, type GalleryImage } from "@/data/gallery";
 import { useLanguage } from "@/context/LanguageContext";
-
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const categories = [
   { key: "all", labelEn: "All Photos", labelHi: "सभी चित्र", labelGu: "તમામ તસવીરો" },
@@ -22,7 +21,6 @@ const categories = [
 
 export default function GalleryPage() {
   const { language, t } = useLanguage();
-  const shouldReduceMotion = useReducedMotion();
   const [filter, setFilter] = useState("all");
   const [view, setView] = useState<"photos" | "albums">("photos");
   const [lightboxImage, setLightboxImage] = useState<GalleryImage | null>(null);
@@ -132,13 +130,13 @@ export default function GalleryPage() {
             /* Photos Grid — Preserves original image quality & natural aspect ratio */
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredPhotos.map((img, index) => (
-                <motion.figure
+                <Reveal
                   key={img.id}
-                  initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-20px" }}
-                  transition={{ duration: 0.45, delay: index * 0.06, ease: EASE }}
-                  className="group rounded-2xl bg-white border border-[#D9A52B]/35 overflow-hidden shadow-xs hover:shadow-md hover:border-[#B52A12]/60 transition-[border-color,box-shadow] duration-200 cursor-pointer"
+                  as="figure"
+                  y={16}
+                  duration={0.45}
+                  delay={index * 0.06}
+                  innerClassName="group rounded-2xl bg-white border border-[#D9A52B]/35 overflow-hidden shadow-xs hover:shadow-md hover:border-[#B52A12]/60 transition-[border-color,box-shadow] duration-200 cursor-pointer"
                   onClick={() => setLightboxImage(img)}
                 >
                   <div
@@ -168,25 +166,24 @@ export default function GalleryPage() {
                       {img.category}
                     </span>
                   </figcaption>
-                </motion.figure>
+                </Reveal>
               ))}
             </div>
           ) : (
             /* Albums Grid */
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredAlbums.map((album, index) => (
-                <motion.button
-                  type="button"
+                <Reveal
                   key={album.id}
-                  initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.45, delay: index * 0.06, ease: EASE }}
+                  as="button"
+                  y={16}
+                  duration={0.45}
+                  delay={index * 0.06}
                   onClick={() => {
                     setFilter(album.category);
                     setView("photos");
                   }}
-                  className="group text-left rounded-2xl overflow-hidden bg-white border border-[#D9A52B]/35 shadow-xs hover:shadow-md hover:border-[#B52A12]/60 transition-[border-color,box-shadow] duration-200 cursor-pointer"
+                  innerClassName="w-full group text-left rounded-2xl overflow-hidden bg-white border border-[#D9A52B]/35 shadow-xs hover:shadow-md hover:border-[#B52A12]/60 transition-[border-color,box-shadow] duration-200 cursor-pointer"
                 >
                   <div className="relative aspect-[4/3] w-full bg-[#FAF2E0]/60 overflow-hidden">
                     <Image
@@ -223,7 +220,7 @@ export default function GalleryPage() {
                     </div>
                     <span className="text-xs font-semibold text-[#5C4E46]">{album.date}</span>
                   </div>
-                </motion.button>
+                </Reveal>
               ))}
             </div>
           )}

@@ -1,12 +1,10 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, Clock, ArrowRight, CalendarDays } from "lucide-react";
+import Reveal from "@/components/shared/Reveal";
 import { useLanguage } from "@/context/LanguageContext";
-
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export interface EventCardData {
   id: string | number;
@@ -28,7 +26,6 @@ interface EventCardProps {
 }
 
 export default function EventCard({ event, index }: EventCardProps) {
-  const shouldReduceMotion = useReducedMotion();
   const { language } = useLanguage();
 
   const parsedDate = new Date(event.date);
@@ -48,13 +45,14 @@ export default function EventCard({ event, index }: EventCardProps) {
   const isExternal = /^https?:\/\//i.test(targetHref);
 
   return (
-    <motion.article
-      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-30px" }}
-      transition={{ duration: 0.48, delay: shouldReduceMotion ? 0 : index * 0.07, ease: EASE }}
-      className="group rounded-2xl bg-white border border-[#D9A52B]/35 overflow-hidden hover:border-[#B52A12]/60 shadow-xs hover:shadow-[0_14px_30px_-14px_rgba(41,33,29,0.16)] hover:-translate-y-0.5 transition-[transform,border-color,box-shadow] duration-250 flex flex-col justify-between h-full"
+    <Reveal
+      y={18}
+      duration={0.48}
+      delay={index * 0.06}
+      className="h-full"
+      innerClassName="h-full"
     >
+      <article className="group rounded-2xl bg-white border border-[#D9A52B]/35 overflow-hidden hover:border-[#B52A12]/60 shadow-xs hover:shadow-[0_14px_30px_-14px_rgba(41,33,29,0.16)] hover:-translate-y-0.5 transition-[transform,border-color,box-shadow] duration-250 flex flex-col justify-between h-full">
       <div>
         {/* Top Visual Header with Date Seal */}
         <div className="relative h-40 bg-[#FAF2E0] border-b border-[#D9A52B]/25 p-4 flex flex-col justify-between overflow-hidden">
@@ -109,7 +107,7 @@ export default function EventCard({ event, index }: EventCardProps) {
             {displayTitle}
           </h3>
           {event.titleHi && language !== "hi" && (
-            <p className="text-xs font-semibold text-[#B52A12]/85 font-devanagari mb-2 line-clamp-1">
+            <p className="text-xs font-semibold text-[#B52A12]/85 mb-2 line-clamp-1">
               {event.titleHi}
             </p>
           )}
@@ -165,6 +163,7 @@ export default function EventCard({ event, index }: EventCardProps) {
           </Link>
         )}
       </div>
-    </motion.article>
+      </article>
+    </Reveal>
   );
 }

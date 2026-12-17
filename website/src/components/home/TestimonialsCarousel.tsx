@@ -1,20 +1,20 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { Quote, Pause, Play, ChevronLeft, ChevronRight, FileEdit } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { useReducedMotion } from "framer-motion";
+import { Quote, FileEdit } from "lucide-react";
+import Reveal from "@/components/shared/Reveal";
 import { testimonials, type Testimonial } from "@/data/testimonials";
 import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const emptySubscribe = () => () => {};
 
 export default function TestimonialsCarousel() {
-  const shouldReduceMotion = useReducedMotion();
+  const prefersReducedMotion = useReducedMotion();
+  const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const shouldReduceMotion = isHydrated && Boolean(prefersReducedMotion);
   const { language } = useLanguage();
-  const [isPaused, setIsPaused] = useState(false);
-  const [manualMode, setManualMode] = useState(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const getTestimonialName = (item: Testimonial) => {
     if (language === "hi") return item.nameHi;
@@ -40,31 +40,12 @@ export default function TestimonialsCarousel() {
     return item.quote;
   };
 
-  const handleManualStep = (direction: "prev" | "next") => {
-    setManualMode(true);
-    setIsPaused(true);
-    requestAnimationFrame(() => {
-      if (scrollContainerRef.current) {
-        const delta = direction === "next" ? 360 : -360;
-        scrollContainerRef.current.scrollBy({ left: delta, behavior: "smooth" });
-      }
-    });
-  };
-
-  const togglePlayPause = () => {
-    if (manualMode) {
-      setManualMode(false);
-      setIsPaused(false);
-    } else {
-      setIsPaused((prev) => !prev);
-    }
-  };
-
-  const renderCard = (item: Testimonial, keyPrefix: string) => (
+  const renderCard = (item: Testimonial, keyPrefix: string, isDuplicate = false) => (
     <article
       key={`${keyPrefix}-${item.id}`}
+      tabIndex={isDuplicate ? undefined : 0}
       className={cn(
-        "w-[310px] sm:w-[370px] shrink-0 rounded-2xl p-6 border shadow-xs transition-[transform,border-color,box-shadow] duration-250 hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between",
+        "w-[310px] sm:w-[370px] shrink-0 rounded-2xl p-6 border shadow-xs transition-[transform,border-color,box-shadow] duration-250 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B52A12] flex flex-col justify-between",
         item.isEditablePlaceholder
           ? "bg-[#FFF9EC] border-dashed border-[#D9A52B]/70"
           : "bg-white border-[#D9A52B]/35 hover:border-[#B52A12]/60"
@@ -110,16 +91,14 @@ export default function TestimonialsCarousel() {
   return (
     <section
       id="views-enlightenment"
-      className="py-20 bg-[#FAF2E0] text-[#29211D] border-t border-[#D9A52B]/25 overflow-hidden"
+      className="marquee-group py-20 bg-[#FAF2E0] text-[#29211D] border-t border-[#D9A52B]/25 overflow-hidden"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        {/* Section Header + Manual Controls */}
-        <motion.div
-          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-50px" }}
-          transition={{ duration: 0.55, ease: EASE }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10"
+        {/* Section Header */}
+        <Reveal
+          y={16}
+          duration={0.55}
+          innerClassName="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10"
         >
           <div className="max-w-2xl">
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#B52A12] tracking-tight font-display">
@@ -138,76 +117,22 @@ export default function TestimonialsCarousel() {
                 : "Community perspectives and reader-oriented guidance centered on dignity, education, and unity."}
             </p>
           </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleManualStep("prev")}
-              className="w-9 h-9 rounded-full bg-white border border-[#D9A52B]/45 flex items-center justify-center text-[#29211D] hover:border-[#B52A12] hover:text-[#B52A12] transition-colors cursor-pointer"
-              aria-label="Scroll previous"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleManualStep("next")}
-              className="w-9 h-9 rounded-full bg-white border border-[#D9A52B]/45 flex items-center justify-center text-[#29211D] hover:border-[#B52A12] hover:text-[#B52A12] transition-colors cursor-pointer"
-              aria-label="Scroll next"
-            >
-              <ChevronRight size={16} />
-            </button>
-            {!shouldReduceMotion && (
-              <button
-                type="button"
-                onClick={togglePlayPause}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#D9A52B]/45 text-xs font-semibold text-[#29211D] hover:border-[#B52A12] hover:text-[#B52A12] transition-colors cursor-pointer"
-                aria-pressed={isPaused}
-              >
-                {isPaused ? <Play size={13} /> : <Pause size={13} />}
-                <span>
-                  {isPaused
-                    ? language === "hi"
-                      ? "शुरू करें"
-                      : language === "gu"
-                      ? "ચાલુ કરો"
-                      : "Auto-Scroll"
-                    : language === "hi"
-                    ? "रोकें"
-                    : language === "gu"
-                    ? "થોભાવો"
-                    : "Pause"}
-                </span>
-              </button>
-            )}
-          </div>
-        </motion.div>
+        </Reveal>
       </div>
 
-      {/* Automatic Seamless Marquee OR Manual Interactive Scroll Track */}
-      {shouldReduceMotion || manualMode ? (
+      {/* Automatic Seamless Horizontal Marquee */}
+      {shouldReduceMotion ? (
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div
-            ref={scrollContainerRef}
-            className="flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory scroll-smooth"
-          >
+          <div className="flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory scroll-smooth">
             {testimonials.map((item) => (
               <div key={item.id} className="snap-start flex">
-                {renderCard(item, "manual")}
+                {renderCard(item, "static", false)}
               </div>
             ))}
           </div>
         </div>
       ) : (
-        <div
-          className={cn(
-            "relative marquee-group w-full overflow-hidden py-2",
-            isPaused && "marquee-paused"
-          )}
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          onTouchStart={() => setIsPaused(true)}
-          onTouchEnd={() => setIsPaused(false)}
-        >
+        <div className="relative w-full overflow-hidden py-2">
           <div className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 bg-gradient-to-r from-[#FAF2E0] to-transparent z-10" />
           <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 bg-gradient-to-l from-[#FAF2E0] to-transparent z-10" />
 
@@ -216,10 +141,10 @@ export default function TestimonialsCarousel() {
             style={{ "--marquee-duration": "42s" } as React.CSSProperties}
           >
             <div className="flex gap-5 pr-5">
-              {testimonials.map((item) => renderCard(item, "a"))}
+              {testimonials.map((item) => renderCard(item, "a", false))}
             </div>
             <div className="flex gap-5 pr-5" aria-hidden="true">
-              {testimonials.map((item) => renderCard(item, "b"))}
+              {testimonials.map((item) => renderCard(item, "b", true))}
             </div>
           </div>
         </div>

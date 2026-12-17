@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import {
   GraduationCap,
   Stethoscope,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
 import SectionHeading from "@/components/shared/SectionHeading";
+import Reveal from "@/components/shared/Reveal";
 import { services } from "@/data/services";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -71,14 +71,12 @@ export default function ServicesPage() {
               const desc = language === "hi" ? service.descriptionHi : language === "gu" ? service.descriptionGu : service.description;
 
               return (
-                <motion.div
+                <Reveal
                   key={service.id}
                   id={service.slug}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-50px" }}
-                  transition={{ duration: 0.45 }}
-                  className={`grid md:grid-cols-2 gap-8 items-center bg-white p-6 sm:p-8 rounded-2xl border border-[#D9A52B]/35 shadow-xs ${
+                  y={20}
+                  duration={0.45}
+                  innerClassName={`grid md:grid-cols-2 gap-8 items-center bg-white p-6 sm:p-8 rounded-2xl border border-[#D9A52B]/35 shadow-xs ${
                     index % 2 !== 0 ? "md:direction-rtl" : ""
                   }`}
                 >
@@ -115,7 +113,7 @@ export default function ServicesPage() {
                   <div className={`rounded-2xl bg-[#FAF2E0] border border-[#D9A52B]/40 h-56 md:h-72 relative overflow-hidden flex items-center justify-center ${index % 2 !== 0 ? "md:order-1" : ""}`}>
                     <Icon size={72} className="text-[#B52A12]/20" />
                   </div>
-                </motion.div>
+                </Reveal>
               );
             })}
           </div>

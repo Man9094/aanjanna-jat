@@ -1,15 +1,12 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
 import { BookOpen } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
+import Reveal from "@/components/shared/Reveal";
 import { useLanguage } from "@/context/LanguageContext";
-
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function HistoryPage() {
   const { language } = useLanguage();
-  const shouldReduceMotion = useReducedMotion();
 
   const pageTitle =
     language === "hi" ? "इतिहास" : language === "gu" ? "ઇતિહાસ" : "History";
@@ -34,12 +31,10 @@ export default function HistoryPage() {
 
       <section className="py-20 md:py-28 bg-[#FFF9EC]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
-          <motion.div
-            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.45, ease: EASE }}
-            className="rounded-2xl bg-white border border-[#D9A52B]/35 px-6 py-12 sm:px-10 sm:py-16 text-center shadow-xs"
+          <Reveal
+            y={14}
+            duration={0.45}
+            innerClassName="rounded-2xl bg-white border border-[#D9A52B]/35 px-6 py-12 sm:px-10 sm:py-16 text-center shadow-xs"
           >
             <div className="w-12 h-12 rounded-2xl bg-[#FAF2E0] border border-[#D9A52B]/45 flex items-center justify-center mx-auto mb-5 text-[#B52A12]">
               <BookOpen className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
@@ -62,7 +57,7 @@ export default function HistoryPage() {
                 ? "આંજણા જાટ મહાસભાનો પ્રામાણિક અને ચકાસાયેલ ઇતિહાસ ટૂંક સમયમાં અહીં પ્રકાશિત કરવામાં આવશે."
                 : "Verified historical documentation for the Anjana Jat community will be published here once reviewed and finalized."}
             </p>
-          </motion.div>
+          </Reveal>
         </div>
       </section>
     </>

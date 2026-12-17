@@ -3,17 +3,15 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Images, ZoomIn, X } from "lucide-react";
 import SectionHeading from "@/components/shared/SectionHeading";
+import Reveal from "@/components/shared/Reveal";
 import { galleryImages, type GalleryImage } from "@/data/gallery";
 import { useLanguage } from "@/context/LanguageContext";
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
 export default function GalleryPreview() {
   const { language, t } = useLanguage();
-  const shouldReduceMotion = useReducedMotion();
   const [activeImage, setActiveImage] = useState<GalleryImage | null>(null);
 
   useEffect(() => {
@@ -50,14 +48,14 @@ export default function GalleryPreview() {
             }
           >
             {galleryImages.slice(0, 6).map((img, idx) => (
-              <motion.figure
+              <Reveal
                 key={img.id}
-                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-30px" }}
-                transition={{ duration: 0.5, delay: idx * 0.06, ease: EASE }}
+                as="figure"
+                y={16}
+                duration={0.5}
+                delay={idx * 0.06}
                 onClick={() => setActiveImage(img)}
-                className="group rounded-2xl bg-white border border-[#D9A52B]/35 overflow-hidden shadow-xs hover:shadow-md hover:border-[#B52A12]/60 transition-[border-color,box-shadow] duration-200 cursor-pointer"
+                innerClassName="group rounded-2xl bg-white border border-[#D9A52B]/35 overflow-hidden shadow-xs hover:shadow-md hover:border-[#B52A12]/60 transition-[border-color,box-shadow] duration-200 cursor-pointer"
               >
                 <div
                   className="relative w-full bg-[#FFF9EC] overflow-hidden"
@@ -86,7 +84,7 @@ export default function GalleryPreview() {
                     {img.category}
                   </span>
                 </figcaption>
-              </motion.figure>
+              </Reveal>
             ))}
           </div>
         )}

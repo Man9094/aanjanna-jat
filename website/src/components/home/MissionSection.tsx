@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useSyncExternalStore } from "react";
+import { useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Shield,
@@ -11,14 +11,12 @@ import {
   BookOpen,
   Star,
   Sprout,
-  Pause,
-  Play,
 } from "lucide-react";
 import Link from "next/link";
+import Reveal from "@/components/shared/Reveal";
 import { useLanguage } from "@/context/LanguageContext";
-import { cn } from "@/lib/utils";
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const emptySubscribe = () => () => {};
 
 export interface ObjectiveItem {
   id: number;
@@ -129,9 +127,10 @@ export const keyObjectives: ObjectiveItem[] = [
 ];
 
 export default function MissionSection() {
-  const shouldReduceMotion = useReducedMotion();
+  const prefersReducedMotion = useReducedMotion();
+  const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const shouldReduceMotion = isHydrated && Boolean(prefersReducedMotion);
   const { language, t } = useLanguage();
-  const [isPaused, setIsPaused] = useState(false);
 
   const getObjectiveTitle = (obj: ObjectiveItem) => {
     if (language === "hi") return obj.titleHi;
@@ -145,12 +144,13 @@ export default function MissionSection() {
     return obj.descEn;
   };
 
-  const renderCard = (obj: ObjectiveItem, keyPrefix: string) => {
+  const renderCard = (obj: ObjectiveItem, keyPrefix: string, isDuplicate = false) => {
     const IconComponent = obj.icon;
     return (
       <article
         key={`${keyPrefix}-${obj.id}`}
-        className="w-[290px] sm:w-[330px] shrink-0 rounded-2xl bg-white border border-[#D9A52B]/35 p-6 shadow-xs hover:border-[#B52A12]/60 hover:shadow-[0_12px_28px_-12px_rgba(41,33,29,0.14)] hover:-translate-y-0.5 transition-[transform,border-color,box-shadow] duration-250 flex flex-col justify-between"
+        tabIndex={isDuplicate ? undefined : 0}
+        className="w-[290px] sm:w-[330px] shrink-0 rounded-2xl bg-white border border-[#D9A52B]/35 p-6 shadow-xs hover:border-[#B52A12]/60 hover:shadow-[0_12px_28px_-12px_rgba(41,33,29,0.14)] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B52A12] transition-[transform,border-color,box-shadow] duration-250 flex flex-col justify-between"
       >
         <div>
           <div className="flex items-center justify-between gap-3 mb-4">
@@ -161,7 +161,7 @@ export default function MissionSection() {
               {String(obj.id).padStart(2, "0")} / 08
             </span>
           </div>
-          <h3 className="text-base font-bold text-[#29211D] leading-snug mb-2 font-devanagari">
+          <h3 className="text-base font-bold text-[#29211D] leading-snug mb-2">
             {getObjectiveTitle(obj)}
           </h3>
           <p className="text-xs sm:text-[13px] text-[#5C4E46] leading-relaxed">
@@ -175,15 +175,13 @@ export default function MissionSection() {
   return (
     <section
       id="key-resolutions"
-      className="py-20 bg-[#FAF2E0] text-[#29211D] border-t border-[#D9A52B]/25 overflow-hidden"
+      className="marquee-group py-20 bg-[#FAF2E0] text-[#29211D] border-t border-[#D9A52B]/25 overflow-hidden"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <motion.div
-          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-50px" }}
-          transition={{ duration: 0.55, ease: EASE }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10"
+        <Reveal
+          y={16}
+          duration={0.55}
+          innerClassName="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10"
         >
           <div className="max-w-2xl">
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#B52A12] leading-tight font-display">
@@ -194,32 +192,7 @@ export default function MissionSection() {
               {t("missionSubtitle")}
             </p>
           </div>
-
-          {!shouldReduceMotion && (
-            <button
-              type="button"
-              onClick={() => setIsPaused((prev) => !prev)}
-              className="self-start md:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#D9A52B]/45 text-xs font-semibold text-[#29211D] hover:border-[#B52A12] hover:text-[#B52A12] transition-colors cursor-pointer shrink-0"
-              aria-pressed={isPaused}
-              aria-label={isPaused ? "Resume resolutions marquee" : "Pause resolutions marquee"}
-            >
-              {isPaused ? <Play size={13} /> : <Pause size={13} />}
-              <span>
-                {isPaused
-                  ? language === "hi"
-                    ? "शुरू करें"
-                    : language === "gu"
-                    ? "ચાલુ કરો"
-                    : "Resume"
-                  : language === "hi"
-                  ? "रोकें"
-                  : language === "gu"
-                  ? "થોભાવો"
-                  : "Pause"}
-              </span>
-            </button>
-          )}
-        </motion.div>
+        </Reveal>
       </div>
 
       {/* Continuous Seamless Horizontal Marquee (All 8 Key Resolutions) */}
@@ -235,14 +208,7 @@ export default function MissionSection() {
         </div>
       ) : (
         <div
-          className={cn(
-            "relative marquee-group w-full overflow-hidden py-2",
-            isPaused && "marquee-paused"
-          )}
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          onTouchStart={() => setIsPaused(true)}
-          onTouchEnd={() => setIsPaused(false)}
+          className="relative w-full overflow-hidden py-2"
           aria-label={t("missionTitle")}
         >
           {/* Edge Fade Masks */}
@@ -254,10 +220,10 @@ export default function MissionSection() {
             style={{ "--marquee-duration": "46s" } as React.CSSProperties}
           >
             <div className="flex gap-5 pr-5">
-              {keyObjectives.map((obj) => renderCard(obj, "a"))}
+              {keyObjectives.map((obj) => renderCard(obj, "a", false))}
             </div>
             <div className="flex gap-5 pr-5" aria-hidden="true">
-              {keyObjectives.map((obj) => renderCard(obj, "b"))}
+              {keyObjectives.map((obj) => renderCard(obj, "b", true))}
             </div>
           </div>
         </div>

@@ -57,9 +57,9 @@ export const translations = {
     en: "ANJANA JAT MAHASABHA",
   },
   heroMainSubtitle: {
-    gu: "અખિલ ભારતીય આંજણા ચૌધરી સમાજનું સર્વોચ્ચ સંગઠન",
-    hi: "अखिल भारतीय आँजणा चौधरी समाज का शीर्ष संगठन",
-    en: "Apex All-India Organization of Anjana Chaudhary Samaj",
+    gu: "આંજણા ચૌધરી સમાજનું સંગઠન",
+    hi: "आँजणा चौधरी समाज का संगठन",
+    en: "Organization of Anjana Chaudhary Samaj",
   },
   heroTagline: {
     gu: "એકતા • સન્માન • સમાજ સેવા",
@@ -77,9 +77,9 @@ export const translations = {
     en: "Anjana Jat Mahasabha",
   },
   heroMissionDescription: {
-    gu: "રાજસ્થાન, ગુજરાત અને મધ્ય પ્રદેશના સમગ્ર આંજણા ચૌધરી સમાજને એકતાંતણે બાંધતું સર્વોચ્ચ અખિલ ભારતીય સંગઠન. પ્રામાણિક ઇતિહાસ સંરક્ષણ, કૃષિ સ્વાભિમાન અને નવી પેઢીના સશક્તિકરણ માટે કટિબદ્ધ.",
-    hi: "राजस्थान, गुजरात एवं मध्य प्रदेश के समग्र आँजणा चौधरी समाज को एक सूत्र में पिरोने वाला शीर्ष संगठन। प्रामाणिक इतिहास संरक्षण, कृषि स्वाभिमान एवं युवा पीढ़ी के सशक्तिकरण हेतु समर्पित।",
-    en: "The apex all-India organization uniting the Anjana Chaudhary community across Rajasthan, Gujarat, and Madhya Pradesh. Preserving authentic history, agricultural dignity, and empowering the next generation.",
+    gu: "રાજસ્થાન, ગુજરાત અને મધ્ય પ્રદેશના સમગ્ર આંજણા ચૌધરી સમાજને એકતાંતણે બાંધતું સંગઠન. પ્રામાણિક ઇતિહાસ સંરક્ષણ, કૃષિ સ્વાભિમાન અને નવી પેઢીના સશક્તિકરણ માટે કટિબદ્ધ.",
+    hi: "राजस्थान, गुजरात एवं मध्य प्रदेश के समग्र आँजणा चौधरी समाज को एक सूत्र में पिरोने वाला संगठन। प्रामाणिक इतिहास संरक्षण, कृषि स्वाभिमान एवं युवा पीढ़ी के सशक्तिकरण हेतु समर्पित।",
+    en: "The organization uniting the Anjana Chaudhary community across Rajasthan, Gujarat, and Madhya Pradesh. Preserving authentic history, agricultural dignity, and empowering the next generation.",
   },
 
   // Hero Buttons & CTAs
@@ -483,6 +483,26 @@ export const translations = {
     gu: "રાજ્યસ્તરીય સંગઠન અને નેતૃત્વ",
     hi: "राज्यस्तरीय संगठन एवं नेतृत्व",
     en: "State Leadership & Organization",
+  },
+  stateCommitteeTitle: {
+    gu: "પ્રદેશ કારોબારી સમિતિ",
+    hi: "प्रदेश कार्यकारिणी समिति",
+    en: "State Executive Committee",
+  },
+  stateCommitteeSubtitle: {
+    gu: "રાજ્ય સ્તરે સંગઠનની જવાબદારી સંભાળતા હોદ્દેદારો",
+    hi: "राज्य स्तर पर संगठन की जिम्मेदारी संभालने वाले पदाधिकारी",
+    en: "Office bearers leading organizational responsibilities at the state level",
+  },
+  stateCommitteeAllStates: {
+    gu: "બધા રાજ્યો",
+    hi: "सभी राज्य",
+    en: "All States",
+  },
+  stateCommitteeOfficeBearers: {
+    gu: "હોદ્દેદારો",
+    hi: "पदाधिकारी",
+    en: "Office Bearers",
   },
   leaderDesc: {
     gu: "ગુજરાત, મધ્યપ્રદેશ અને રાજસ્થાન રાજ્યોની કારોબારી સંસ્થાકીય વિકાસ અને સમાજ સેવા માટે કટિબદ્ધ છે. વિગતવાર પદાધિકારીઓની યાદી મહાસભા કાર્યાલય દ્વારા પ્રમાણિત કરીને ઉપલબ્ધ કરાવવામાં આવશે.",

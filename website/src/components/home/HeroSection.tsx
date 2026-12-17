@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
@@ -8,9 +9,12 @@ import { anjanaChaudharyGotras } from "@/data/gotras";
 import { useLanguage } from "@/context/LanguageContext";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const emptySubscribe = () => () => {};
 
 export default function HeroSection() {
-  const shouldReduceMotion = useReducedMotion();
+  const prefersReducedMotion = useReducedMotion();
+  const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const shouldReduceMotion = isHydrated && Boolean(prefersReducedMotion);
   const { language, t } = useLanguage();
 
   const containerVariants = {
@@ -96,10 +100,10 @@ export default function HeroSection() {
                         key={`ambient-${colIdx}-${gotra.id}-${idx}`}
                         className="py-2.5 text-center"
                       >
-                        <p className="font-devanagari font-bold text-lg sm:text-xl lg:text-2xl text-[#70291D] tracking-wide leading-tight">
+                        <p className="font-bold text-lg sm:text-xl lg:text-2xl text-[#70291D] tracking-wide leading-tight">
                           {primaryGotra}
                         </p>
-                        <p className="font-sans font-semibold text-[10px] sm:text-[11px] lg:text-xs text-[#8A3A2C] tracking-wider mt-0.5">
+                        <p className="font-semibold text-[10px] sm:text-[11px] lg:text-xs text-[#8A3A2C] tracking-wider mt-0.5">
                           {secondaryGotra}
                         </p>
                       </div>
@@ -146,7 +150,7 @@ export default function HeroSection() {
             <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-[#29211D] tracking-tight leading-tight font-display">
               {t("brandTitle")}
             </h1>
-            <p className="text-sm sm:text-lg md:text-xl font-semibold font-devanagari text-[#B52A12] tracking-tight">
+            <p className="text-sm sm:text-lg md:text-xl font-semibold text-[#B52A12] tracking-tight">
               {t("heroMainSubtitle")}
             </p>
           </motion.div>

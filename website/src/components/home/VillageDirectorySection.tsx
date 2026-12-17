@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   MapPin,
   Search,
@@ -15,11 +15,10 @@ import {
   Loader2,
 } from "lucide-react";
 import SectionHeading from "@/components/shared/SectionHeading";
+import Reveal from "@/components/shared/Reveal";
 import { aanjanaVillagesData, type VillageData } from "@/data/villages";
 import { DirectoryService, type DirectoryLocation } from "@/services/directory.service";
 import { useLanguage } from "@/context/LanguageContext";
-
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 function groupLocations(locations: DirectoryLocation[]): VillageData[] {
   const map = new Map<string, VillageData>();
@@ -60,7 +59,6 @@ function groupLocations(locations: DirectoryLocation[]): VillageData[] {
 
 export default function VillageDirectorySection() {
   const { language, t } = useLanguage();
-  const shouldReduceMotion = useReducedMotion();
   const [selectedState, setSelectedState] = useState<"all" | "gujarat" | "mp" | "rajasthan">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeModalData, setActiveModalData] = useState<VillageData | null>(null);
@@ -162,13 +160,12 @@ export default function VillageDirectorySection() {
               { label: t("statTalukasLabel"), value: `${directoryTotals.talukas}`, icon: Building2 },
               { label: t("statVillagesLabel"), value: `${directoryTotals.villages}`, icon: Layers },
             ].map((stat, i) => (
-              <motion.div
+              <Reveal
                 key={stat.label}
-                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.45, delay: i * 0.06, ease: EASE }}
-                className="p-5 rounded-2xl bg-white border border-[#D9A52B]/35 shadow-2xs flex items-center gap-4"
+                y={14}
+                duration={0.45}
+                delay={i * 0.06}
+                innerClassName="p-5 rounded-2xl bg-white border border-[#D9A52B]/35 shadow-2xs flex items-center gap-4"
               >
                 <div className="w-11 h-11 shrink-0 rounded-xl bg-[#FAF2E0] border border-[#D9A52B]/45 flex items-center justify-center text-[#B52A12]">
                   <stat.icon size={20} aria-hidden="true" />
@@ -177,7 +174,7 @@ export default function VillageDirectorySection() {
                   <p className="text-xl font-bold text-[#B52A12] tabular-nums">{stat.value}</p>
                   <p className="text-xs font-semibold text-[#5C4E46]">{stat.label}</p>
                 </div>
-              </motion.div>
+              </Reveal>
             ))}
           </div>
         )}
@@ -215,7 +212,7 @@ export default function VillageDirectorySection() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t("searchPlaceholder")}
-              className="w-full pl-10 pr-9 py-2 rounded-xl bg-white border border-[#D9A52B]/45 text-[#29211D] placeholder:text-[#5C4E46]/60 focus:outline-none focus:border-[#B52A12] text-xs font-sans"
+              className="w-full pl-10 pr-9 py-2 rounded-xl bg-white border border-[#D9A52B]/45 text-[#29211D] placeholder:text-[#5C4E46]/60 focus:outline-none focus:border-[#B52A12] text-xs"
             />
             {searchQuery && (
               <button
@@ -245,7 +242,7 @@ export default function VillageDirectorySection() {
         ) : filteredData.length === 0 ? (
           <div className="text-center py-14 bg-white rounded-2xl border border-dashed border-[#D9A52B]/45 space-y-2.5">
             <MapPin size={32} className="mx-auto text-[#B52A12]/50" />
-            <h3 className="text-base font-bold text-[#29211D] font-devanagari">
+            <h3 className="text-base font-bold text-[#29211D]">
               {t("noVillagesFound")}
             </h3>
             {(selectedState !== "all" || searchQuery) && (
@@ -264,13 +261,14 @@ export default function VillageDirectorySection() {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredData.map((item, index) => (
-              <motion.article
+              <Reveal
                 key={item.id}
-                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-30px" }}
-                transition={{ duration: 0.45, delay: index * 0.05, ease: EASE }}
-                className="rounded-2xl bg-white border border-[#D9A52B]/35 hover:border-[#B52A12]/60 hover:shadow-md transition-[border-color,box-shadow] p-6 flex flex-col justify-between group"
+                as="article"
+                y={16}
+                duration={0.45}
+                delay={index * 0.05}
+                className="h-full"
+                innerClassName="h-full rounded-2xl bg-white border border-[#D9A52B]/35 hover:border-[#B52A12]/60 hover:shadow-md transition-[border-color,box-shadow] p-6 flex flex-col justify-between group"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
@@ -331,7 +329,7 @@ export default function VillageDirectorySection() {
                   <span>{t("viewVillageDetails")}</span>
                   <ChevronRight size={15} />
                 </button>
-              </motion.article>
+              </Reveal>
             ))}
           </div>
         )}

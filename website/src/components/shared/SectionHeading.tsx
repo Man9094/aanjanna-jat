@@ -1,9 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import Reveal from "@/components/shared/Reveal";
 import { cn } from "@/lib/utils";
-
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 interface SectionHeadingProps {
   title: string;
@@ -21,15 +19,11 @@ export default function SectionHeading({
   light = false,
   className,
 }: SectionHeadingProps) {
-  const shouldReduceMotion = useReducedMotion();
-
   return (
-    <motion.div
-      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.5, ease: EASE }}
-      className={cn("mb-12", centered && "text-center", className)}
+    <Reveal
+      y={14}
+      duration={0.5}
+      innerClassName={cn("mb-12", centered && "text-center", className)}
     >
       <h2
         className={cn(
@@ -51,6 +45,6 @@ export default function SectionHeading({
           {subtitle}
         </p>
       )}
-    </motion.div>
+    </Reveal>
   );
 }

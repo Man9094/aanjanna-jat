@@ -1,24 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import {
-  Poppins,
   Cinzel,
   Playfair_Display,
-  Noto_Sans_Devanagari,
-  Noto_Sans_Gujarati,
   Noto_Serif_Devanagari,
   Noto_Serif_Gujarati,
 } from "next/font/google";
 import "./globals.css";
 import PublicShell from "@/components/layout/PublicShell";
 import { LanguageProvider, Language } from "@/context/LanguageContext";
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-  variable: "--font-loaded-poppins",
-});
 
 const cinzel = Cinzel({
   subsets: ["latin"],
@@ -30,18 +20,6 @@ const playfair = Playfair_Display({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-loaded-playfair",
-});
-
-const notoSansDevanagari = Noto_Sans_Devanagari({
-  subsets: ["devanagari"],
-  display: "swap",
-  variable: "--font-loaded-noto-sans-dev",
-});
-
-const notoSansGujarati = Noto_Sans_Gujarati({
-  subsets: ["gujarati"],
-  display: "swap",
-  variable: "--font-loaded-noto-sans-guj",
 });
 
 const notoSerifDevanagari = Noto_Serif_Devanagari({
@@ -190,11 +168,8 @@ export default async function RootLayout({
   };
 
   const fontVariables = [
-    poppins.variable,
     cinzel.variable,
     playfair.variable,
-    notoSansDevanagari.variable,
-    notoSansGujarati.variable,
     notoSerifDevanagari.variable,
     notoSerifGujarati.variable,
   ].join(" ");
@@ -223,7 +198,7 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#FFF9EC] text-[#29211D] font-poppins antialiased selection:bg-[#B52A12]/15 selection:text-[#B52A12] overflow-x-hidden">
+      <body className="min-h-full flex flex-col bg-[#FFF9EC] text-[#29211D] font-display antialiased selection:bg-[#B52A12]/15 selection:text-[#B52A12] overflow-x-hidden">
         <LanguageProvider initialLanguage={initialLang}>
           <PublicShell>{children}</PublicShell>
         </LanguageProvider>

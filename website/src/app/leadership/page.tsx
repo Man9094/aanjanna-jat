@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import PageHero from "@/components/shared/PageHero";
 import SectionHeading from "@/components/shared/SectionHeading";
 import LeaderCard from "@/components/shared/LeaderCard";
+import StateExecutiveCommitteeSection from "@/components/shared/StateExecutiveCommitteeSection";
 import { leaders } from "@/data/leaders";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -12,7 +13,6 @@ const tabs = [
   { key: "national", label: "National Committee", labelHi: "राष्ट्रीय समिति", labelGu: "રાષ્ટ્રીય સમિતિ" },
   { key: "youth", label: "Youth Wing", labelHi: "युवा प्रकोष्ठ", labelGu: "યુવા પાંખ" },
   { key: "women", label: "Women Wing", labelHi: "महिला प्रकोष्ठ", labelGu: "મહિલા પાંખ" },
-  { key: "district", label: "State Representatives", labelHi: "राज्य प्रतिनिधि", labelGu: "રાજ્ય પ્રતિનિધિ" },
 ];
 
 export default function LeadershipPage() {
@@ -35,25 +35,30 @@ export default function LeadershipPage() {
         }
         breadcrumbs={[
           { label: language === "hi" ? "परिचय" : language === "gu" ? "પરિચય" : "About", href: "/about" },
-          { label: language === "hi" ? "नेतृत्व" : language === "gu" ? "નેતૃત્વ" : "Leadership", href: "/leadership" }
+          { label: language === "hi" ? "नेतृत्व" : language === "gu" ? "નેતૃત્વ" : "Leadership", href: "/leadership" },
         ]}
       />
 
-      {/* President Spotlight */}
+      {/* President Spotlight (when supplied) */}
       {president && (
-        <section className="py-16 md:py-20">
+        <section className="py-16 md:py-20 bg-[#FFF9EC]">
           <div className="max-w-5xl mx-auto px-6">
             <LeaderCard leader={president} index={0} spotlight />
           </div>
         </section>
       )}
 
-      {/* Committee Tabs */}
-      <section className="py-16 md:py-24 bg-[#FAF2E0]/40">
-        <div className="max-w-7xl mx-auto px-6">
+      {/* Verified State Executive Committees */}
+      <StateExecutiveCommitteeSection
+        id="state-executive-committee"
+        surface="ivory"
+      />
+
+      {/* Central & Wing Committees */}
+      <section className="py-16 md:py-24 bg-[#FAF2E0] border-t border-[#D9A52B]/25">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <SectionHeading
-            title={language === "hi" ? "समिति सदस्य" : language === "gu" ? "સમિતિ સભ્યો" : "Committee Members"}
-            titleHi="केंद्रीय एवं प्रांतीय समितियां"
+            title={language === "hi" ? "केंद्रीय एवं प्रकोष्ठ समितियां" : language === "gu" ? "કેન્દ્રીય અને પ્રકોષ્ઠ સમિતિઓ" : "Central & Wing Committees"}
           />
 
           {/* Tab Buttons */}
@@ -63,7 +68,9 @@ export default function LeadershipPage() {
               return (
                 <button
                   key={tab.key}
+                  type="button"
                   onClick={() => setActiveTab(tab.key)}
+                  aria-pressed={activeTab === tab.key}
                   className={`px-5 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 cursor-pointer ${
                     activeTab === tab.key
                       ? "bg-[#B52A12] text-white border border-[#D9A52B] shadow-sm"
@@ -77,19 +84,19 @@ export default function LeadershipPage() {
           </div>
 
           {/* Members Grid */}
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35 }}
-            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"
-          >
-            {filtered.map((leader, index) => (
-              <LeaderCard key={leader.id} leader={leader} index={index} />
-            ))}
-          </motion.div>
-
-          {filtered.length === 0 && (
+          {filtered.length > 0 ? (
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35 }}
+              className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"
+            >
+              {filtered.map((leader, index) => (
+                <LeaderCard key={leader.id} leader={leader} index={index} />
+              ))}
+            </motion.div>
+          ) : (
             <div className="max-w-xl mx-auto text-center py-12 px-6 rounded-2xl bg-white border border-dashed border-[#D9A52B]/40">
               <p className="text-sm font-bold text-[#29211D]">
                 {language === "hi"

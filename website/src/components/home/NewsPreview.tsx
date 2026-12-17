@@ -2,17 +2,14 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Calendar, Megaphone, Loader2, AlertCircle, Bell, RotateCw } from "lucide-react";
 import SectionHeading from "@/components/shared/SectionHeading";
+import Reveal from "@/components/shared/Reveal";
 import { useLanguage } from "@/context/LanguageContext";
 import { AnnouncementService, Announcement } from "@/services/announcement.service";
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
 export default function NewsPreview() {
   const { language } = useLanguage();
-  const shouldReduceMotion = useReducedMotion();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
@@ -139,12 +136,12 @@ export default function NewsPreview() {
           <div className="grid lg:grid-cols-12 gap-8 items-start">
             {/* Left: Featured Lead Announcement (7 Cols) */}
             {featured && (
-              <motion.article
-                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.5, ease: EASE }}
-                className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-2xl border border-[#D9A52B]/40 shadow-xs flex flex-col justify-between"
+              <Reveal
+                as="article"
+                y={16}
+                duration={0.5}
+                className="lg:col-span-7"
+                innerClassName="bg-white p-6 sm:p-8 rounded-2xl border border-[#D9A52B]/40 shadow-xs flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#D9A52B]/30 text-xs text-[#5C4E46]">
@@ -163,7 +160,7 @@ export default function NewsPreview() {
                   </h3>
 
                   {featured.titleHi && language !== "hi" && (
-                    <p className="text-xs text-[#B52A12] font-devanagari font-bold mb-3">
+                    <p className="text-xs text-[#B52A12] font-bold mb-3">
                       {featured.titleHi}
                     </p>
                   )}
@@ -186,16 +183,16 @@ export default function NewsPreview() {
                     <ArrowRight size={13} />
                   </Link>
                 </div>
-              </motion.article>
+              </Reveal>
             )}
 
             {/* Right: Bulletin Column (5 Cols) */}
-            <motion.div
-              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.5, delay: 0.08, ease: EASE }}
-              className="lg:col-span-5 bg-white p-6 sm:p-8 rounded-2xl border border-[#D9A52B]/35 shadow-xs"
+            <Reveal
+              y={16}
+              duration={0.5}
+              delay={0.08}
+              className="lg:col-span-5"
+              innerClassName="bg-white p-6 sm:p-8 rounded-2xl border border-[#D9A52B]/35 shadow-xs"
             >
               <div className="flex items-center gap-2 pb-3 mb-4 border-b border-[#D9A52B]/30">
                 <Bell size={16} className="text-[#B52A12]" />
@@ -230,7 +227,7 @@ export default function NewsPreview() {
                   ))}
                 </div>
               )}
-            </motion.div>
+            </Reveal>
           </div>
         )}
 

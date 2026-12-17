@@ -161,7 +161,7 @@ export default function Navbar() {
                 className="w-full h-full rounded-full object-contain"
               />
             </div>
-            <span className="text-[13px] sm:text-sm lg:text-[13.5px] xl:text-[17px] font-bold font-devanagari text-[#B52A12] leading-none tracking-tight whitespace-nowrap truncate">
+            <span className="text-[13px] sm:text-sm lg:text-[13.5px] xl:text-[17px] font-bold text-[#B52A12] leading-none tracking-tight whitespace-nowrap truncate">
               {t("brandTitle")}
             </span>
           </Link>
@@ -182,10 +182,10 @@ export default function Navbar() {
                     aria-current={active ? "page" : undefined}
                     aria-expanded={link.children ? activeDropdown === link.key : undefined}
                     className={cn(
-                      "inline-flex items-center gap-0.5 xl:gap-1 px-2 xl:px-3.5 py-1.5 rounded-full text-xs xl:text-sm font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-200",
+                      "inline-flex items-center gap-0.5 xl:gap-1 px-2 xl:px-3.5 py-1.5 rounded-full text-xs xl:text-sm font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-200",
                       active
-                        ? "bg-white text-[#B52A12] font-semibold shadow-[0_2px_10px_rgba(41,33,29,0.08)] ring-1 ring-[#D9A52B]/30"
-                        : "text-[#29211D]/90 hover:text-[#B52A12] hover:bg-white/65"
+                        ? "bg-white text-[#B52A12] font-bold shadow-[0_2px_10px_rgba(41,33,29,0.08)] ring-1 ring-[#D9A52B]/30"
+                        : "text-[#1B1411] hover:text-[#B52A12] hover:bg-white/65"
                     )}
                   >
                     <span className="whitespace-nowrap">{link.label}</span>
@@ -193,7 +193,7 @@ export default function Navbar() {
                       <ChevronDown
                         size={13}
                         className={cn(
-                          "transition-transform duration-200 text-[#5C4E46] shrink-0",
+                          "transition-transform duration-200 text-[#29211D] shrink-0",
                           activeDropdown === link.key && "rotate-180 text-[#B52A12]"
                         )}
                       />
@@ -221,10 +221,10 @@ export default function Navbar() {
                                 href={child.href}
                                 aria-current={childActive ? "page" : undefined}
                                 className={cn(
-                                  "block px-3.5 py-2 rounded-xl transition-colors text-[13px] font-medium whitespace-nowrap",
+                                  "block px-3.5 py-2 rounded-xl transition-colors text-[13px] font-semibold whitespace-nowrap",
                                   childActive
-                                    ? "bg-[#B52A12]/10 text-[#B52A12] font-semibold"
-                                    : "text-[#29211D] hover:bg-white/80 hover:text-[#B52A12]"
+                                    ? "bg-[#B52A12]/10 text-[#B52A12] font-bold"
+                                    : "text-[#1B1411] hover:bg-white/80 hover:text-[#B52A12]"
                                 )}
                                 onClick={() => setActiveDropdown(null)}
                               >
@@ -300,10 +300,10 @@ export default function Navbar() {
                           }
                           aria-expanded={activeDropdown === link.key}
                           className={cn(
-                            "flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer",
+                            "flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors cursor-pointer",
                             active
                               ? "bg-[#B52A12]/10 text-[#B52A12]"
-                              : "text-[#29211D] hover:bg-white/75"
+                              : "text-[#1B1411] hover:bg-white/75"
                           )}
                         >
                           <span className="whitespace-nowrap">{link.label}</span>
@@ -329,10 +329,10 @@ export default function Navbar() {
                                   key={child.href}
                                   href={child.href}
                                   className={cn(
-                                    "block px-3.5 py-2 rounded-xl text-[13px] font-medium whitespace-nowrap transition-colors",
+                                    "block px-3.5 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors",
                                     pathname === child.href
-                                      ? "bg-white text-[#B52A12] font-semibold"
-                                      : "text-[#5C4E46] hover:text-[#B52A12] hover:bg-white/75"
+                                      ? "bg-white text-[#B52A12] font-bold"
+                                      : "text-[#1B1411] hover:text-[#B52A12] hover:bg-white/75"
                                   )}
                                   onClick={() => setIsMobileOpen(false)}
                                 >
@@ -347,10 +347,10 @@ export default function Navbar() {
                       <Link
                         href={link.href}
                         className={cn(
-                          "block px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors",
+                          "block px-3.5 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-colors",
                           active
                             ? "bg-[#B52A12]/10 text-[#B52A12]"
-                            : "text-[#29211D] hover:bg-white/75 hover:text-[#B52A12]"
+                            : "text-[#1B1411] hover:bg-white/75 hover:text-[#B52A12]"
                         )}
                         onClick={() => setIsMobileOpen(false)}
                       >

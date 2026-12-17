@@ -31,6 +31,7 @@ export default function Footer() {
       setShowBackTop(window.scrollY > 420);
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -66,7 +67,7 @@ export default function Footer() {
           <p className="text-[#E5B84B] font-semibold text-xs tracking-wide">
             {t("brandTitle")}
           </p>
-          <h3 className="text-xl sm:text-2xl font-bold text-white font-devanagari leading-snug">
+          <h3 className="text-xl sm:text-2xl font-bold text-white leading-snug">
             {t("officialMotto")}
           </h3>
         </div>
@@ -93,7 +94,7 @@ export default function Footer() {
                   />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-lg font-bold font-devanagari text-[#B52A12] leading-tight">
+                  <h2 className="text-lg font-bold text-[#B52A12] leading-tight">
                     {t("brandTitle")}
                   </h2>
                   <p className="text-xs text-[#5C4E46] mt-0.5">{t("tagline")}</p>
