@@ -18,6 +18,14 @@ const isPlaceholder = (val: string) =>
   val.toLowerCase().includes("placeholder") ||
   val.toLowerCase().includes("your_");
 
+const resolvedAdminUsername = (
+  process.env.AUTHORIZED_ADMIN_USERNAME ||
+  process.env.ADMIN_USERNAME ||
+  "admin"
+)
+  .trim()
+  .toLowerCase();
+
 export const env = {
   PORT: parseInt(process.env.PORT || "5000", 10),
   NODE_ENV: process.env.NODE_ENV || "development",
@@ -28,21 +36,18 @@ export const env = {
     process.env.JWT_SECRET || "fallback-secret-for-dev-only-min-32-chars",
   FRONTEND_ORIGIN: frontendOrigins[0] || "http://localhost:3000",
   FRONTEND_ORIGINS: frontendOrigins,
-  ADMIN_USERNAME: (
-    process.env.ADMIN_USERNAME ||
-    process.env.AUTHORIZED_ADMIN_USERNAME ||
-    "admin"
-  )
-    .trim()
-    .toLowerCase(),
+  AUTHORIZED_ADMIN_USERNAME: resolvedAdminUsername,
+  ADMIN_USERNAME: resolvedAdminUsername,
   INITIAL_ADMIN_EMAIL: (
     process.env.INITIAL_ADMIN_EMAIL || "admin@aanjanajat.org"
   )
     .trim()
     .toLowerCase(),
-  INITIAL_ADMIN_NAME: (process.env.INITIAL_ADMIN_NAME || "Super Admin").trim(),
+  INITIAL_ADMIN_NAME: (process.env.INITIAL_ADMIN_NAME || "Administrator").trim(),
   INITIAL_ADMIN_PASSWORD:
-    process.env.INITIAL_ADMIN_PASSWORD || "Admin@Aanjana2026",
+    process.env.INITIAL_ADMIN_PASSWORD ||
+    process.env.ADMIN_PASSWORD ||
+    "Ajn!7vQ#29mL@Kp4xR8z",
   RAZORPAY_KEY_ID: razorpayKeyId,
   RAZORPAY_KEY_SECRET: razorpayKeySecret,
   RAZORPAY_WEBHOOK_SECRET: razorpayWebhookSecret,

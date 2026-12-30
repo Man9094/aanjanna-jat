@@ -3,7 +3,6 @@
 import { motion } from "framer-motion";
 import { Briefcase, Search, Upload, Building } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
-import WaitlistForm from "@/components/shared/WaitlistForm";
 import { useLanguage } from "@/context/LanguageContext";
 
 const features = [
@@ -77,7 +76,7 @@ export default function CareersPage() {
                 : "Our career portal will connect community job seekers with employers and competitive exam mentors. Register below to be notified."}
             </p>
 
-            <div className="grid md:grid-cols-3 gap-6 mb-10 text-center">
+            <div className="grid md:grid-cols-3 gap-6 text-center">
               {features.map((f, i) => {
                 const title = language === "hi" ? f.titleHi : language === "gu" ? f.titleGu : f.titleEn;
                 const desc = language === "hi" ? f.descHi : language === "gu" ? f.descGu : f.descEn;
@@ -91,8 +90,6 @@ export default function CareersPage() {
                 );
               })}
             </div>
-
-            <WaitlistForm source="careers" />
           </motion.div>
         </div>
       </section>

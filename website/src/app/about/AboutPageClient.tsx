@@ -1,9 +1,9 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { Eye, Target, Heart, Star, Shield, Users, BookOpen, Handshake } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
 import SectionHeading from "@/components/shared/SectionHeading";
+import Reveal from "@/components/shared/Reveal";
 import { useLanguage } from "@/context/LanguageContext";
 
 const values = [
@@ -84,12 +84,12 @@ const timelineEvents = [
   },
   {
     year: "1980",
-    titleEn: "Scholarship & Education Fund",
-    titleHi: "शिक्षा एवं छात्रवृत्ति कोष",
-    titleGu: "શિક્ષણ અને શિષ્યવૃત્તિ ફંડ",
-    descEn: "Launch of educational programs and student support initiatives.",
-    descHi: "प्रतिभावान छात्र-छात्राओं हेतु छात्रवृत्ति एवं शिक्षा सहयोग का शुभारंभ।",
-    descGu: "તેજસ્વી વિદ્યાર્થીઓ માટે શિષ્યવૃત્તિ અને શૈક્ષણિક સહાયની શરૂઆત.",
+    titleEn: "Education & Youth Guidance",
+    titleHi: "शिक्षा एवं युवा मार्गदर्शन पहल",
+    titleGu: "શિક્ષણ અને યુવા માર્ગદર્શન પહેલ",
+    descEn: "Launch of educational guidance and student mentoring initiatives.",
+    descHi: "प्रतिभावान छात्र-छात्राओं हेतु शिक्षा सहयोग एवं मार्गदर्शन का शुभारंभ।",
+    descGu: "તેજસ્વી વિદ્યાર્થીઓ માટે શૈક્ષણિક સહાય અને માર્ગદર્શનની શરૂઆત.",
   },
   {
     year: "2005",
@@ -102,12 +102,12 @@ const timelineEvents = [
   },
   {
     year: "2024",
-    titleEn: "Digital Identity & Global Connect",
+    titleEn: "Digital Identity & Community Portal",
     titleHi: "डिजिटल परिचय एवं अखिल भारतीय विस्तार",
     titleGu: "ડિજિટલ ઓળખ અને રાષ્ટ્રીય વિસ્તાર",
-    descEn: "Apex digital directory, verified membership ID system, and inter-state integration.",
-    descHi: "सत्यापित डिजिटल सदस्यता पहचान पत्र एवं 1000+ गाँवों की एकीकृत निर्देशिका।",
-    descGu: "પ્રમાણિત ડિજિટલ સભ્યપદ ઓળખપત્ર અને 1000+ ગામોની એકીકૃત નિર્દેશિકા.",
+    descEn: "Digital directory, membership identity card system, and inter-state community connectivity.",
+    descHi: "डिजिटल सदस्यता पहचान पत्र एवं समाज की एकीकृत गोत्र व ग्राम निर्देशिका।",
+    descGu: "ડિજિટલ સભ્યપદ ઓળખપત્ર અને સમાજની એકીકૃત ગોત્ર તથા ગામ નિર્દેશિકા.",
   },
 ];
 
@@ -129,16 +129,11 @@ export default function AboutPageClient() {
       />
 
       {/* About Introduction */}
-      <section className="py-16 md:py-24 bg-[#FFF9EC] text-[#29211D]">
+      <section className="py-16 md:py-24 bg-[#FFF9EC] text-[#29211D] overflow-x-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-            >
-              <h2 className="text-3xl md:text-4xl font-extrabold text-[#B52A12] mb-4 font-devanagari">
+            <Reveal x={-24} y={0} duration={0.55}>
+              <h2 className="text-3xl md:text-4xl font-extrabold text-[#B52A12] mb-4">
                 {language === "hi" ? "हमारा परिचय एवं स्वरूप" : language === "gu" ? "અમારો પરિચય" : "Who We Are"}
               </h2>
               <div className="w-16 h-1 bg-[#D9A52B] mb-6 rounded-full" />
@@ -149,7 +144,7 @@ export default function AboutPageClient() {
                     ? "समस्त आँजणा चौधरी जाट समाज का शीर्ष प्रतिनिधि संगठन है। यह संगठन राजस्थान, गुजरात एवं मध्य प्रदेश के लाखों समाज बंधुओं को एक सूत्र में पिरोते हुए समाज के स्वाभिमान, शिक्षा और उत्थान हेतु कार्यरत है।"
                     : language === "gu"
                     ? "સમગ્ર આંજણા ચૌધરી જાટ સમાજનું સર્વોચ્ચ પ્રતિનિધિ સંગઠન છે. આ સંગઠન રાજસ્થાન, ગુજરાત અને મધ્યપ્રદેશના લાખો સમાજ બંધુઓને એકતાંતણે બાંધતા સમાજના સ્વાભિમાન, શિક્ષણ અને પ્રગતિ માટે કાર્યરત છે."
-                    : "is the apex representative organization of the Anjana Chaudhari Jat community, uniting members across Rajasthan, Gujarat, and Madhya Pradesh in mutual respect, educational progress, and community empowerment."}
+                    : "is the apex representative organization of the Anjana Chaudhary Jat community, uniting members across Rajasthan, Gujarat, and Madhya Pradesh in mutual respect, educational progress, and community empowerment."}
                 </p>
                 <p>
                   {language === "hi"
@@ -159,14 +154,13 @@ export default function AboutPageClient() {
                     : "Our objective is to protect authentic lineage history, champion agricultural pride and farmer welfare, and open exceptional educational and vocational paths for the next generation."}
                 </p>
               </div>
-            </motion.div>
+            </Reveal>
 
-            <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="rounded-3xl bg-white border-2 border-[#D9A52B]/50 p-8 md:p-10 relative overflow-hidden shadow-sm"
+            <Reveal
+              x={24}
+              y={0}
+              duration={0.55}
+              innerClassName="rounded-3xl bg-white border-2 border-[#D9A52B]/50 p-8 md:p-10 relative overflow-hidden shadow-sm"
             >
               <div className="relative space-y-6">
                 {/* Vision */}
@@ -175,7 +169,7 @@ export default function AboutPageClient() {
                     <Eye size={22} />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-[#29211D] mb-1 font-devanagari">
+                    <h3 className="text-lg font-bold text-[#29211D] mb-1">
                       {language === "hi" ? "हमारा दृष्टिकोण" : language === "gu" ? "અમારો દ્રષ્ટિકોણ" : "Our Vision"}
                     </h3>
                     <p className="text-xs sm:text-sm text-[#5C4E46] leading-relaxed">
@@ -194,7 +188,7 @@ export default function AboutPageClient() {
                     <Target size={22} />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-[#29211D] mb-1 font-devanagari">
+                    <h3 className="text-lg font-bold text-[#29211D] mb-1">
                       {language === "hi" ? "हमारा ध्येय" : language === "gu" ? "અમારો સંકલ્પ" : "Our Mission"}
                     </h3>
                     <p className="text-xs sm:text-sm text-[#5C4E46] leading-relaxed">
@@ -207,7 +201,7 @@ export default function AboutPageClient() {
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </Reveal>
           </div>
         </div>
       </section>
@@ -228,24 +222,24 @@ export default function AboutPageClient() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
             {values.map((value, index) => (
-              <motion.div
+              <Reveal
                 key={index}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-30px" }}
-                transition={{ duration: 0.5, delay: index * 0.08 }}
-                className="group rounded-2xl bg-white border border-[#D9A52B]/40 p-6 text-center hover:border-[#B52A12] shadow-xs hover:shadow-md transition-all"
+                y={20}
+                duration={0.5}
+                delay={index * 0.06}
+                className="h-full"
+                innerClassName="h-full group rounded-2xl bg-white border border-[#D9A52B]/40 p-6 text-center hover:border-[#B52A12] shadow-xs hover:shadow-md transition-all"
               >
                 <div className="w-12 h-12 mx-auto mb-4 rounded-xl bg-[#FAF2E0] border border-[#D9A52B]/50 flex items-center justify-center text-[#B52A12] group-hover:bg-[#B52A12] group-hover:text-white transition-colors">
                   <value.icon size={22} />
                 </div>
-                <h3 className="text-base font-bold text-[#29211D] mb-1 font-devanagari">
+                <h3 className="text-base font-bold text-[#29211D] mb-1">
                   {language === "hi" ? value.titleHi : language === "gu" ? value.titleGu : value.titleEn}
                 </h3>
                 <p className="text-xs text-[#5C4E46] leading-relaxed mt-2">
                   {language === "hi" ? value.descHi : language === "gu" ? value.descGu : value.descEn}
                 </p>
-              </motion.div>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -267,26 +261,25 @@ export default function AboutPageClient() {
 
           <div className="space-y-6">
             {timelineEvents.map((event, index) => (
-              <motion.div
+              <Reveal
                 key={event.year}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.45, delay: index * 0.08 }}
-                className="flex items-start gap-4 p-5 rounded-2xl bg-white border border-[#D9A52B]/40 shadow-xs"
+                y={16}
+                duration={0.45}
+                delay={index * 0.06}
+                innerClassName="flex items-start gap-4 p-5 rounded-2xl bg-white border border-[#D9A52B]/40 shadow-xs"
               >
                 <div className="w-16 h-12 rounded-xl bg-[#FAF2E0] border border-[#D9A52B]/60 text-[#B52A12] font-black text-sm flex items-center justify-center shrink-0">
                   {event.year}
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-[#29211D] font-devanagari">
+                  <h4 className="text-base font-bold text-[#29211D]">
                     {language === "hi" ? event.titleHi : language === "gu" ? event.titleGu : event.titleEn}
                   </h4>
                   <p className="text-xs sm:text-sm text-[#5C4E46] mt-1 leading-relaxed">
                     {language === "hi" ? event.descHi : language === "gu" ? event.descGu : event.descEn}
                   </p>
                 </div>
-              </motion.div>
+              </Reveal>
             ))}
           </div>
         </div>

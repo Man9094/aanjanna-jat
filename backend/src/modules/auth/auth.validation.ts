@@ -2,14 +2,13 @@ import { z } from "zod";
 
 export const loginSchema = z
   .object({
-    email: z.string().trim().min(1).max(255).optional(),
-    username: z.string().trim().min(1).max(100).optional(),
-    identifier: z.string().trim().min(1).max(255).optional(),
-    password: z.string().min(1, "Password required").max(128),
+    username: z.string().trim().min(1, "Username is required").max(100).optional(),
+    identifier: z.string().trim().min(1).max(100).optional(),
+    password: z.string().min(1, "Password is required").max(128),
   })
-  .refine((data) => Boolean(data.identifier || data.email || data.username), {
-    message: "Username or email is required",
-    path: ["email"],
+  .refine((data) => Boolean(data.username || data.identifier), {
+    message: "Username is required",
+    path: ["username"],
   });
 
 export const updatePasswordSchema = z.object({

@@ -4,6 +4,8 @@ import {
   createMemberSchema,
   updateMemberSchema,
   reviewMemberSchema,
+  updateMemberStatusSchema,
+  updateAdminNoteSchema,
 } from "./member.validation";
 import { validateBody } from "../../middleware/validate";
 import { rateLimit } from "../../middleware/rate-limit";
@@ -24,10 +26,8 @@ router.post(
   MemberController.register
 );
 
-// Public verification for card QR scan
-router.get("/verify/:memberId", MemberController.verifyCard);
-
 // Protected Admin Endpoints
+router.get("/export", authenticate, authorize("VIEWER"), MemberController.exportCsv);
 router.get("/", authenticate, authorize("VIEWER"), MemberController.list);
 router.get("/:id", authenticate, authorize("VIEWER"), MemberController.getById);
 
@@ -60,6 +60,22 @@ router.post(
   authorize("ADMIN"),
   validateBody(reviewMemberSchema),
   MemberController.reject
+);
+
+router.patch(
+  "/:id/status",
+  authenticate,
+  authorize("ADMIN"),
+  validateBody(updateMemberStatusSchema),
+  MemberController.updateStatus
+);
+
+router.patch(
+  "/:id/note",
+  authenticate,
+  authorize("ADMIN"),
+  validateBody(updateAdminNoteSchema),
+  MemberController.updateNote
 );
 
 export default router;

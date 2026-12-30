@@ -18,6 +18,7 @@ export interface Member {
   reviewedBy?: string | null;
   reviewedAt?: string | null;
   reviewNote?: string | null;
+  adminNote?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -61,6 +62,11 @@ export class MemberService {
   static async listMembers(
     params: {
       status?: string;
+      gotra?: string;
+      village?: string;
+      district?: string;
+      startDate?: string;
+      endDate?: string;
       search?: string;
       page?: number;
       limit?: number;
@@ -86,6 +92,7 @@ export class MemberService {
     data: Partial<RegisterMemberInput> & {
       status?: "PENDING" | "APPROVED" | "REJECTED";
       reviewNote?: string;
+      adminNote?: string;
     }
   ): Promise<Member> {
     const res = await apiClient<{
@@ -125,12 +132,51 @@ export class MemberService {
     );
   }
 
-  static async verifyOfficialCard(memberId: string) {
-    return apiClient<{
-      success: boolean;
-      data: { verified: boolean; card: Partial<Member> };
-    }>(`/api/members/verify/${encodeURIComponent(memberId)}`, {
+  static async updateStatus(
+    id: string,
+    status: "PENDING" | "APPROVED" | "REJECTED",
+    reviewNote?: string,
+    adminNote?: string
+  ) {
+    return apiClient<{ success: boolean; data: { member: Member } }>(
+      `/api/members/${id}/status`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ status, reviewNote, adminNote }),
+      }
+    );
+  }
+
+  static async updateAdminNote(id: string, adminNote: string) {
+    return apiClient<{ success: boolean; data: { member: Member } }>(
+      `/api/members/${id}/note`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ adminNote }),
+      }
+    );
+  }
+
+  static async exportCsv(
+    params: {
+      status?: string;
+      gotra?: string;
+      village?: string;
+      district?: string;
+      startDate?: string;
+      endDate?: string;
+      search?: string;
+    } = {}
+  ): Promise<string> {
+    const query = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v) query.set(k, String(v));
+    }
+    const res = await fetch(`/api/members/export?${query.toString()}`, {
       method: "GET",
+      credentials: "include",
     });
+    if (!res.ok) throw new Error("Failed to export CSV");
+    return res.text();
   }
 }

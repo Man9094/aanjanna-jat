@@ -266,86 +266,17 @@ const VERIFIED_GOTRAS: Array<{ id: string; hi: string; gu: string; en: string }>
   { id: "hola", hi: "होला", gu: "હોલા", en: "Hola" },
 ];
 
-const DEFAULT_SCHOLARSHIP_PROGRAMS = [
-  {
-    slug: "merit-class-10",
-    titleEn: "Merit Scholarship (Class 10)",
-    titleHi: "मेधावी छात्रवृत्ति (कक्षा 10)",
-    titleGu: "તેજસ્વી વિદ્યાર્થી શિષ્યવૃત્તિ (ધોરણ ૧૦)",
-    amount: "₹5,000",
-    eligibilityEn: "80%+ marks in Class 10 Board Exam",
-    eligibilityHi: "10वीं बोर्ड परीक्षा में 80% या अधिक अंक",
-    eligibilityGu: "૧૦મા ધોરણની બોર્ડ પરીક્ષામાં ૮૦%+ ગુણ",
-    deadline: "Sept 30, 2026",
-  },
-  {
-    slug: "merit-class-12",
-    titleEn: "Merit Scholarship (Class 12)",
-    titleHi: "मेधावी छात्रवृत्ति (कक्षा 12)",
-    titleGu: "તેજસ્વી વિદ્યાર્થી શિષ્યવૃત્તિ (ધોરણ ૧૨)",
-    amount: "₹10,000",
-    eligibilityEn: "75%+ marks in Class 12 Board Exam",
-    eligibilityHi: "12वीं बोर्ड परीक्षा में 75% या अधिक अंक",
-    eligibilityGu: "૧૨મા ધોરણની બોર્ડ પરીક્ષામાં ૭૫%+ ગુણ",
-    deadline: "Sept 30, 2026",
-  },
-  {
-    slug: "graduate-degree",
-    titleEn: "Graduate Degree Scholarship",
-    titleHi: "उच्च शिक्षा स्नातक छात्रवृत्ति",
-    titleGu: "ઉચ્ચ શિક્ષણ સ્નાતક શિષ્યવૃત્તિ",
-    amount: "₹15,000",
-    eligibilityEn: "Enrolled in recognized university, 70%+ in previous year",
-    eligibilityHi: "मान्यता प्राप्त विश्वविद्यालय में अध्ययनरत, विगत वर्ष में 70%+",
-    eligibilityGu: "માન્ય યુનિવર્સિટીમાં અભ્યાસરત, અગાઉના વર્ષમાં ૭૦%+",
-    deadline: "Oct 15, 2026",
-  },
-  {
-    slug: "professional-course",
-    titleEn: "Professional Course Scholarship",
-    titleHi: "व्यावसायिक एवं तकनीकी पाठ्यक्रम छात्रवृत्ति",
-    titleGu: "પ્રોફેશનલ કોર્સ શિષ્યવૃત્તિ",
-    amount: "₹25,000",
-    eligibilityEn: "Engineering, Medical, Law, CA students with 65%+",
-    eligibilityHi: "इंजीनियरिंग, मेडिकल, विधि (Law), CA के मेधावी छात्र",
-    eligibilityGu: "ઇજનેરી, મેડિકલ, કાયદો (Law), સીએ ના વિદ્યાર્થીઓ",
-    deadline: "Oct 15, 2026",
-  },
-  {
-    slug: "research-phd",
-    titleEn: "Research & Ph.D. Scholarship",
-    titleHi: "शोध एवं पीएचडी छात्रवृत्ति",
-    titleGu: "સંશોધન અને પીએચડી શિષ્યવૃત્તિ",
-    amount: "₹50,000",
-    eligibilityEn: "Ph.D. scholars from the community",
-    eligibilityHi: "समाज के शोधार्थी एवं डॉक्टोरल स्कॉलर्स",
-    eligibilityGu: "સમાજના સંશોધકો અને પીએચડી સ્કોલર્સ",
-    deadline: "Nov 1, 2026",
-  },
-  {
-    slug: "girls-higher-education",
-    titleEn: "Girls Higher Education Scholarship",
-    titleHi: "कन्या शिक्षा प्रोत्साहन छात्रवृत्ति",
-    titleGu: "કન્યા કેળવણી પ્રોત્સાહન શિષ્યવૃત્તિ",
-    amount: "₹10,000",
-    eligibilityEn: "Girl students pursuing higher education",
-    eligibilityHi: "उच्च शिक्षा एवं प्रतियोगी परीक्षा हेतु अध्ययनरत छात्राएं",
-    eligibilityGu: "ઉચ્ચ શિક્ષણ મેળવતી સમાજની દીકરીઓ",
-    deadline: "Oct 31, 2026",
-  },
-];
-
 async function main() {
   console.log("Starting MongoDB Atlas database seeding...");
 
-  // 1. Seed Super Admin (supports both username and email login)
-  const adminEmail = env.INITIAL_ADMIN_EMAIL;
+  // 1. Seed Authorized Super Admin (username-based login)
   const adminUsername = env.ADMIN_USERNAME;
+  const adminEmail = env.INITIAL_ADMIN_EMAIL;
   const adminName = env.INITIAL_ADMIN_NAME;
 
   const existingAdmin = await prisma.admin.findFirst({
     where: {
-      OR: [{ email: adminEmail }, { username: adminUsername }],
+      OR: [{ username: adminUsername }, { email: adminEmail }],
     },
   });
 
@@ -362,11 +293,11 @@ async function main() {
       },
     });
     console.log(
-      `[Seed] Created Super Admin: username="${superAdmin.username}", email="${superAdmin.email}" (${superAdmin.id})`
+      `[Seed] Created Super Admin: username="${superAdmin.username}" (${superAdmin.id})`
     );
   } else {
     console.log(
-      `[Seed] Super Admin already exists: username="${existingAdmin.username}", email="${existingAdmin.email}"`
+      `[Seed] Super Admin already exists: username="${existingAdmin.username}"`
     );
   }
 
@@ -432,23 +363,7 @@ async function main() {
   }
   console.log(`[Seed] Upserted ${VERIFIED_GOTRAS.length} verified gotras.`);
 
-  // 4. Seed Default Scholarship Programs
-  for (const prog of DEFAULT_SCHOLARSHIP_PROGRAMS) {
-    await prisma.scholarshipProgram.upsert({
-      where: { slug: prog.slug },
-      create: {
-        ...prog,
-        academicYear: "2026-27",
-        isActive: true,
-      },
-      update: {},
-    });
-  }
-  console.log(
-    `[Seed] Ensured ${DEFAULT_SCHOLARSHIP_PROGRAMS.length} scholarship programs.`
-  );
-
-  // 5. Migrate pending gotra submissions if legacy JSON file exists
+  // 4. Migrate pending gotra submissions if legacy JSON file exists
   const legacyGotraPaths = [
     path.resolve(__dirname, "../../../pending-gotra-submissions.json"),
     path.resolve(__dirname, "../../../website/pending-gotra-submissions.json"),

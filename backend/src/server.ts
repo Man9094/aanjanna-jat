@@ -6,8 +6,6 @@ import { GotraService } from "./modules/gotras/gotra.service";
 import { DirectoryService } from "./modules/directory/directory.service";
 import { EventService } from "./modules/events/event.service";
 import { AnnouncementService } from "./modules/announcements/announcement.service";
-import { GalleryService } from "./modules/gallery/gallery.service";
-import { ScholarshipService } from "./modules/scholarships/scholarship.service";
 
 const server = app.listen(env.PORT, () => {
   console.log(
@@ -23,8 +21,6 @@ const server = app.listen(env.PORT, () => {
       await DirectoryService.getActiveVillages();
       await EventService.listPublished();
       await AnnouncementService.listPublished();
-      await GalleryService.listPublic();
-      await ScholarshipService.listActivePrograms();
       await AdminService.getDashboardStats();
     })
     .catch((err: unknown) => {

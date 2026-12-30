@@ -13,6 +13,31 @@ function buildSlugBase(title: string): string {
   return cleaned || "notice";
 }
 
+function normalizeNullableText(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+const PUBLIC_ANNOUNCEMENT_SELECT = {
+  id: true,
+  slug: true,
+  title: true,
+  titleHi: true,
+  titleGu: true,
+  excerpt: true,
+  excerptHi: true,
+  content: true,
+  contentHi: true,
+  category: true,
+  author: true,
+  image: true,
+  featured: true,
+  isPublished: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
 export class AnnouncementService {
   private static async generateUniqueSlug(
     title: string,
@@ -39,6 +64,7 @@ export class AnnouncementService {
           },
           orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
           take: 50,
+          select: PUBLIC_ANNOUNCEMENT_SELECT,
         })
     );
   }
@@ -54,6 +80,7 @@ export class AnnouncementService {
             isPublished: true,
             OR: [{ slug: idOrSlug }, { id: idOrSlug }],
           },
+          select: PUBLIC_ANNOUNCEMENT_SELECT,
         })
     );
 
@@ -76,16 +103,16 @@ export class AnnouncementService {
   static async create(
     data: {
       title: string;
-      titleHi?: string;
-      titleGu?: string;
+      titleHi?: string | null;
+      titleGu?: string | null;
       slug?: string;
-      excerpt?: string;
-      excerptHi?: string;
+      excerpt?: string | null;
+      excerptHi?: string | null;
       content: string;
-      contentHi?: string;
+      contentHi?: string | null;
       category?: string;
       author?: string;
-      image?: string;
+      image?: string | null;
       featured?: boolean;
       isPublished?: boolean;
     },
@@ -102,15 +129,15 @@ export class AnnouncementService {
       data: {
         slug,
         title: data.title.trim(),
-        titleHi: data.titleHi?.trim() || null,
-        titleGu: data.titleGu?.trim() || null,
-        excerpt: data.excerpt?.trim() || defaultExcerpt,
-        excerptHi: data.excerptHi?.trim() || null,
+        titleHi: normalizeNullableText(data.titleHi),
+        titleGu: normalizeNullableText(data.titleGu),
+        excerpt: normalizeNullableText(data.excerpt) || defaultExcerpt,
+        excerptHi: normalizeNullableText(data.excerptHi),
         content: trimmedContent,
-        contentHi: data.contentHi?.trim() || null,
+        contentHi: normalizeNullableText(data.contentHi),
         category: data.category || "announcement",
         author: data.author?.trim() || "Anjana Jat Mahasabha",
-        image: data.image?.trim() || null,
+        image: normalizeNullableText(data.image),
         featured: data.featured ?? false,
         isPublished: data.isPublished ?? false,
         createdBy: adminId,
@@ -139,16 +166,16 @@ export class AnnouncementService {
     id: string,
     data: Partial<{
       title: string;
-      titleHi?: string;
-      titleGu?: string;
+      titleHi?: string | null;
+      titleGu?: string | null;
       slug?: string;
-      excerpt?: string;
-      excerptHi?: string;
+      excerpt?: string | null;
+      excerptHi?: string | null;
       content: string;
-      contentHi?: string;
+      contentHi?: string | null;
       category: string;
       author: string;
-      image?: string;
+      image?: string | null;
       featured: boolean;
       isPublished: boolean;
     }>,
@@ -173,25 +200,25 @@ export class AnnouncementService {
         ...(nextSlug ? { slug: nextSlug } : {}),
         ...(data.title !== undefined ? { title: data.title.trim() } : {}),
         ...(data.titleHi !== undefined
-          ? { titleHi: data.titleHi.trim() || null }
+          ? { titleHi: normalizeNullableText(data.titleHi) }
           : {}),
         ...(data.titleGu !== undefined
-          ? { titleGu: data.titleGu.trim() || null }
+          ? { titleGu: normalizeNullableText(data.titleGu) }
           : {}),
         ...(data.excerpt !== undefined
-          ? { excerpt: data.excerpt.trim() || null }
+          ? { excerpt: normalizeNullableText(data.excerpt) }
           : {}),
         ...(data.excerptHi !== undefined
-          ? { excerptHi: data.excerptHi.trim() || null }
+          ? { excerptHi: normalizeNullableText(data.excerptHi) }
           : {}),
         ...(data.content !== undefined ? { content: data.content.trim() } : {}),
         ...(data.contentHi !== undefined
-          ? { contentHi: data.contentHi.trim() || null }
+          ? { contentHi: normalizeNullableText(data.contentHi) }
           : {}),
         ...(data.category !== undefined ? { category: data.category } : {}),
         ...(data.author !== undefined ? { author: data.author.trim() } : {}),
         ...(data.image !== undefined
-          ? { image: data.image?.trim() || null }
+          ? { image: normalizeNullableText(data.image) }
           : {}),
         ...(data.featured !== undefined ? { featured: data.featured } : {}),
         ...(data.isPublished !== undefined

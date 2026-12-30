@@ -8,12 +8,12 @@ export interface ChangePasswordPayload {
 
 export class AdminAuthService {
   static async login(
-    identifier: string,
+    username: string,
     password: string
   ): Promise<LoginResponse> {
     return apiClient<LoginResponse>("/api/auth/login", {
       method: "POST",
-      body: JSON.stringify({ identifier, email: identifier, password }),
+      body: JSON.stringify({ username, password }),
     });
   }
 
@@ -53,8 +53,8 @@ export class AdminAuthService {
   }
 
   static async createAdminUser(payload: {
-    username?: string;
-    email: string;
+    username: string;
+    email?: string;
     name: string;
     password: string;
     role: string;

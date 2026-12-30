@@ -4,20 +4,19 @@
  */
 
 export function getApiBaseUrl(): string {
-  if (typeof window === "undefined") {
-    const internalUrl =
-      process.env.BACKEND_INTERNAL_URL ||
-      process.env.NEXT_PUBLIC_API_URL ||
-      "http://127.0.0.1:5000";
-    // Avoid Windows IPv6 localhost resolution delay during server-to-server fetches
-    return internalUrl
-      .replace(/\/$/, "")
-      .replace(/^(https?:\/\/)localhost(?=[:/]|$)/i, "$1127.0.0.1");
+  if (typeof window !== "undefined") {
+    // In client browser: relative URLs are proxied through Next.js rewrite
+    // for 100% same-origin first-party HttpOnly cookie reliability.
+    return "";
   }
-  return (
-    process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
-    "http://localhost:5000"
-  );
+  const internalUrl =
+    process.env.BACKEND_INTERNAL_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    "http://127.0.0.1:5000";
+  // Avoid Windows IPv6 localhost resolution delay during server-to-server fetches
+  return internalUrl
+    .replace(/\/$/, "")
+    .replace(/^(https?:\/\/)localhost(?=[:/]|$)/i, "$1127.0.0.1");
 }
 
 export class ApiError extends Error {
@@ -40,13 +39,18 @@ const CLIENT_GET_CACHE_TTL_MS = 15_000;
 const clientGetCache = new Map<string, { value: unknown; expiresAt: number }>();
 const inflightClientGets = new Map<string, Promise<unknown>>();
 
-function isCacheablePublicGet(endpoint: string, method: string, cache?: RequestCache): boolean {
+function isCacheablePublicGet(
+  endpoint: string,
+  method: string,
+  cache?: RequestCache
+): boolean {
   if (typeof window === "undefined") return false;
   if (method !== "GET" || cache === "no-store") return false;
   if (
     endpoint.startsWith("/api/auth") ||
     endpoint.startsWith("/api/admin") ||
-    endpoint.startsWith("/api/audit")
+    endpoint.startsWith("/api/audit") ||
+    endpoint.includes("/admin")
   ) {
     return false;
   }
@@ -64,7 +68,6 @@ export async function apiClient<T>(
   const { params, headers, ...customConfig } = options;
   const method = (customConfig.method || "GET").toUpperCase();
   const baseUrl = getApiBaseUrl();
-
   let url = `${baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
   if (params) {
@@ -108,6 +111,7 @@ export async function apiClient<T>(
   const config: RequestInit = {
     ...customConfig,
     method,
+    cache: customConfig.cache || (canUseClientCache ? "default" : "no-store"),
     headers: {
       ...defaultHeaders,
       ...(headers as Record<string, string>),
@@ -119,24 +123,31 @@ export async function apiClient<T>(
     const response = await fetch(url, config);
 
     let data: unknown;
-    const contentType = response.headers.get("content-type");
-    if (contentType && contentType.includes("application/json")) {
+    const contentType = response.headers.get("content-type") || "";
+    const isJson = contentType.includes("application/json");
+    if (isJson) {
       data = await response.json().catch(() => ({}));
     } else {
       data = await response.text().catch(() => "");
     }
 
     if (!response.ok) {
-      const payload =
+      const obj =
         typeof data === "object" && data !== null
-          ? (data as { error?: string; message?: string })
-          : undefined;
-      const errorMessage =
-        payload?.error ||
-        payload?.message ||
-        (typeof data === "string" && data.length > 0
-          ? data
-          : `Request failed with status ${response.status}`);
+          ? (data as Record<string, unknown>)
+          : null;
+      const rawText = typeof data === "string" ? data.trim() : "";
+      const isProxyUnreachable =
+        response.status === 500 && !isJson && rawText === "Internal Server Error";
+
+      const errorMessage = isProxyUnreachable
+        ? "Backend API server is unreachable (HTTP 500). Please ensure the backend server is running."
+        : (typeof obj?.error === "string" && obj.error) ||
+          (typeof obj?.message === "string" && obj.message) ||
+          (rawText.length > 0
+            ? rawText
+            : `Request failed with status ${response.status}`);
+
       throw new ApiError(errorMessage, response.status, data);
     }
 

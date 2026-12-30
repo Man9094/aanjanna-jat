@@ -8,24 +8,35 @@ import { isDatabaseConnectivityError } from "../../middleware/error-handler";
 const COOKIE_NAME = "admin_session";
 const COOKIE_MAX_AGE = 8 * 60 * 60 * 1000; // 8 hours
 
+function getCookieOptions(req: Request, maxAge?: number) {
+  const forwardedProto = req.headers["x-forwarded-proto"]
+    ?.toString()
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  const isHttps = req.secure || forwardedProto === "https";
+
+  return {
+    httpOnly: true,
+    secure: env.isProduction && isHttps,
+    sameSite: "lax" as const,
+    path: "/",
+    ...(maxAge !== undefined ? { maxAge } : {}),
+  };
+}
+
 export class AuthController {
   static async login(req: Request, res: Response, next: NextFunction) {
     try {
-      const { identifier, email, username, password } = req.body;
-      const loginId = identifier || username || email;
-      const { token, admin } = await AuthService.login(loginId, password);
+      const { username, identifier, password } = req.body;
+      const loginUsername = username || identifier;
+      const { token, admin } = await AuthService.login(loginUsername, password);
 
       // Clear failed rate-limit attempts on success
       clearRateLimit("/api/auth/login", req);
 
-      // Set secure HttpOnly cookie
-      res.cookie(COOKIE_NAME, token, {
-        httpOnly: true,
-        secure: env.isProduction,
-        sameSite: env.isProduction ? "none" : "lax",
-        path: "/",
-        maxAge: COOKIE_MAX_AGE,
-      });
+      // Set secure HttpOnly session cookie
+      res.cookie(COOKIE_NAME, token, getCookieOptions(req, COOKIE_MAX_AGE));
 
       return sendSuccess(res, { admin, token }, 200, "Signed in successfully");
     } catch (err) {
@@ -37,14 +48,9 @@ export class AuthController {
     }
   }
 
-  static async logout(_req: Request, res: Response, next: NextFunction) {
+  static async logout(req: Request, res: Response, next: NextFunction) {
     try {
-      res.clearCookie(COOKIE_NAME, {
-        httpOnly: true,
-        secure: env.isProduction,
-        sameSite: env.isProduction ? "none" : "lax",
-        path: "/",
-      });
+      res.clearCookie(COOKIE_NAME, getCookieOptions(req));
 
       return sendSuccess(res, { loggedOut: true }, 200, "Signed out successfully");
     } catch (err) {

@@ -8,14 +8,23 @@ import { invalidateAdminAuthCache } from "../../middleware/authenticate";
 import { invalidateCacheTags } from "../../shared/utils/cache";
 
 export class AuthService {
-  static async login(identifierInput: string, passwordInput: string) {
-    const identifier = identifierInput.trim().toLowerCase();
+  static async login(usernameInput: string, passwordInput: string) {
+    const normalizedUsername = usernameInput.trim().toLowerCase();
 
-    const admin = await prisma.admin.findFirst({
-      where: {
-        OR: [{ email: identifier }, { username: identifier }],
-      },
+    let admin = await prisma.admin.findUnique({
+      where: { username: normalizedUsername },
     });
+
+    if (!admin) {
+      const candidates = await prisma.admin.findMany({
+        where: { isActive: true },
+      });
+      admin =
+        candidates.find(
+          (candidate) =>
+            candidate.username.trim().toLowerCase() === normalizedUsername
+        ) || null;
+    }
 
     // Constant-time check pattern to mitigate timing attacks
     if (!admin || !admin.isActive) {
@@ -23,7 +32,7 @@ export class AuthService {
         passwordInput,
         "$2a$12$e8x/yYd8e6zZ66pDq0tP4.908uPwqM/V64gOa16Z6hA9hY5E9w1l2"
       );
-      throw new AppError("Invalid email or password.", 401);
+      throw new AppError("Invalid username or password.", 401);
     }
 
     const isMatch = await bcrypt.compare(passwordInput, admin.passwordHash);
@@ -37,7 +46,7 @@ export class AuthService {
         metadata: { reason: "invalid_password" },
       }).catch(() => {});
 
-      throw new AppError("Invalid email or password.", 401);
+      throw new AppError("Invalid username or password.", 401);
     }
 
     // Login successful

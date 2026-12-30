@@ -1,7 +1,7 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Link from "next/link";
+import Reveal from "@/components/shared/Reveal";
 import {
   GraduationCap,
   Stethoscope,
@@ -49,11 +49,12 @@ export default function ServiceCard({
   const IconComponent = iconMap[icon] || Heart;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-30px" }}
-      transition={{ duration: 0.45, delay: index * 0.06 }}
+    <Reveal
+      y={20}
+      duration={0.45}
+      delay={index * 0.06}
+      className="h-full"
+      innerClassName="h-full"
     >
       <Link
         href={`/services#${slug}`}
@@ -91,6 +92,6 @@ export default function ServiceCard({
           )}
         </div>
       </Link>
-    </motion.div>
+    </Reveal>
   );
 }

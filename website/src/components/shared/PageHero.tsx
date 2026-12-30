@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ChevronRight, Home } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
 interface PageHeroProps {
   title: string;
   titleHi?: string;
@@ -14,12 +16,11 @@ interface PageHeroProps {
 
 export default function PageHero({
   title,
-  titleHi,
   subtitle,
   breadcrumbs = [],
 }: PageHeroProps) {
   const shouldReduceMotion = useReducedMotion();
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
 
   const breadcrumbSchema = breadcrumbs.length > 0 ? {
     "@context": "https://schema.org",
@@ -76,30 +77,20 @@ export default function PageHero({
         )}
 
         {/* Title */}
-        {titleHi && language === "hi" && (
-          <motion.p
-            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ type: "spring", stiffness: 220, damping: 28 }}
-            className="text-[#D9A52B] text-xs sm:text-sm font-bold uppercase tracking-wider mb-2 font-devanagari"
-          >
-            {titleHi}
-          </motion.p>
-        )}
         <motion.h1
-          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
+          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ type: "spring", stiffness: 220, damping: 28, delay: 0.05 }}
-          className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-3 font-display tracking-tight"
+          transition={{ duration: 0.45, ease: EASE }}
+          className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-3 font-display tracking-tight"
         >
           {title}
         </motion.h1>
 
         {subtitle && (
           <motion.p
-            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 10 }}
+            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ type: "spring", stiffness: 220, damping: 28, delay: 0.1 }}
+            transition={{ duration: 0.45, delay: 0.06, ease: EASE }}
             className="text-sm sm:text-base text-white/90 max-w-2xl mx-auto font-normal leading-relaxed"
           >
             {subtitle}

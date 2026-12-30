@@ -17,8 +17,11 @@ const LanguageContext = createContext<LanguageContextType>({
   t: (key) => (typeof key === "string" ? key : key.hi || key.gu || key.en),
 });
 
-export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<Language>("hi");
+export const LanguageProvider: React.FC<{
+  children: React.ReactNode;
+  initialLanguage?: Language;
+}> = ({ children, initialLanguage = "hi" }) => {
+  const [language, setLanguageState] = useState<Language>(initialLanguage);
 
   useEffect(() => {
     try {
@@ -30,8 +33,11 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           saved = urlLang as Language;
         }
       }
-      if (!saved) {
-        saved = (localStorage.getItem("app_language") || localStorage.getItem("ajm_language")) as Language;
+      if (!saved && typeof localStorage !== "undefined") {
+        const local = localStorage.getItem("app_language") || localStorage.getItem("ajm_language");
+        if (local && ["gu", "hi", "en"].includes(local)) {
+          saved = local as Language;
+        }
       }
       if (!saved && typeof document !== "undefined") {
         const match = document.cookie.match(/(?:^|;\s*)app_language=([^;]+)/);
@@ -39,7 +45,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           saved = match[1] as Language;
         }
       }
-      if (saved && ["gu", "hi", "en"].includes(saved)) {
+      if (saved && ["gu", "hi", "en"].includes(saved) && saved !== language) {
         setLanguageState(saved);
         if (typeof document !== "undefined") {
           document.documentElement.lang = saved;
@@ -47,6 +53,8 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           localStorage.setItem("app_language", saved);
           localStorage.setItem("ajm_language", saved);
         }
+      } else if (typeof document !== "undefined") {
+        document.documentElement.lang = language;
       }
     } catch {
       // Storage unavailable

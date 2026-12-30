@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/services/admin-session";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminHeader from "@/components/admin/AdminHeader";
+import AdminRealtimeWatcher from "@/components/admin/AdminRealtimeWatcher";
 
 export default async function AdminProtectedLayout({
   children,
@@ -19,6 +20,7 @@ export default async function AdminProtectedLayout({
           {children}
         </main>
       </div>
+      <AdminRealtimeWatcher />
     </div>
   );
 }

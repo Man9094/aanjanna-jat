@@ -1,147 +1,94 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { Images, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Images, X, ZoomIn, Download } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
-import {
-  galleryImages as staticImages,
-  galleryAlbums as staticAlbums,
-  type GalleryImage,
-  type GalleryAlbum,
-} from "@/data/gallery";
-import { GalleryService } from "@/services/gallery.service";
+import Reveal from "@/components/shared/Reveal";
+import { galleryImages, galleryAlbums, type GalleryImage } from "@/data/gallery";
 import { useLanguage } from "@/context/LanguageContext";
 
 const categories = [
   { key: "all", labelEn: "All Photos", labelHi: "सभी चित्र", labelGu: "તમામ તસવીરો" },
-  { key: "events", labelEn: "Events", labelHi: "समारोह", labelGu: "સમારોહ" },
   { key: "heritage", labelEn: "Heritage", labelHi: "विरासत", labelGu: "વારસો" },
+  { key: "events", labelEn: "Events", labelHi: "समारोह", labelGu: "સમારોહ" },
   { key: "cultural", labelEn: "Cultural", labelHi: "सांस्कृतिक", labelGu: "સાંસ્કૃતિક" },
   { key: "sports", labelEn: "Sports", labelHi: "खेलकूद", labelGu: "રમતગમત" },
   { key: "community", labelEn: "Community", labelHi: "समाज सेवा", labelGu: "સમાજ સેવા" },
   { key: "historical", labelEn: "Historical", labelHi: "ऐतिहासिक", labelGu: "ઐતિહાસિક" },
 ];
 
-const gradients = [
-  "from-[#FAF2E0] to-[#FFF9EC]",
-  "from-[#FFF9EC] to-[#FAF2E0]",
-  "from-[#FAF2E0] to-[#FAF2E0]",
-  "from-[#FFF9EC] to-[#FFF9EC]",
-];
-
 export default function GalleryPage() {
   const { language, t } = useLanguage();
   const [filter, setFilter] = useState("all");
   const [view, setView] = useState<"photos" | "albums">("photos");
-  const [lightbox, setLightbox] = useState<number | null>(null);
-  const [images, setImages] = useState<GalleryImage[]>(staticImages);
-  const [albums, setAlbums] = useState<GalleryAlbum[]>(staticAlbums);
+  const [lightboxImage, setLightboxImage] = useState<GalleryImage | null>(null);
 
   useEffect(() => {
-    GalleryService.getPublic()
-      .then((res) => {
-        if (res?.images && res.images.length > 0) setImages(res.images);
-        if (res?.albums && res.albums.length > 0) setAlbums(res.albums);
-      })
-      .catch(() => {
-        // Keep static fallback if backend is offline
-      });
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxImage(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const filtered = images.filter(
+  const getImageTitle = (img: GalleryImage) => {
+    if (language === "hi") return img.titleHi;
+    if (language === "gu") return img.titleGu;
+    return img.title;
+  };
+
+  const filteredPhotos = galleryImages.filter(
     (img) => filter === "all" || img.category === filter
   );
-  const filteredAlbums = albums.filter(
-    (a) => filter === "all" || a.category === filter
+
+  const filteredAlbums = galleryAlbums.filter(
+    (album) => filter === "all" || album.category === filter
   );
-
-  useEffect(() => {
-    if (lightbox === null) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightbox(null);
-      if (e.key === "ArrowRight") {
-        setLightbox((prev) =>
-          prev === null ? null : (prev + 1) % filtered.length
-        );
-      }
-      if (e.key === "ArrowLeft") {
-        setLightbox((prev) =>
-          prev === null
-            ? null
-            : (prev - 1 + filtered.length) % filtered.length
-        );
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lightbox, filtered.length]);
-
-  const activePhoto =
-    lightbox !== null && filtered[lightbox] ? filtered[lightbox] : null;
 
   return (
     <>
       <PageHero
-        title={
-          language === "hi"
-            ? "चित्र दीर्घा"
-            : language === "gu"
-            ? "ચિત્ર દીર્ઘા"
-            : "Photo Gallery"
-        }
+        title={language === "hi" ? "चित्र दीर्घा" : language === "gu" ? "ચિત્ર દીર્ઘા" : "Photo Gallery"}
         titleHi="आँजणा जाट महासभा ऐतिहासिक छायाचित्र"
         subtitle={
           language === "hi"
             ? "एकता, सामाजिक सम्मेलन, ऐतिहासिक धरोहर एवं जनसेवा के यादगार पल।"
             : language === "gu"
             ? "એકતા, સામાજિક સંમેલનો અને જનસેવાના ઐતિહાસિક ક્ષણો."
-            : "Capturing moments of unity, celebration, heritage, and community service."
+            : "Preserving moments of unity, institutional heritage, and community service."
         }
         breadcrumbs={[
-          {
-            label:
-              language === "hi"
-                ? "गैलरी"
-                : language === "gu"
-                ? "ગેલેરી"
-                : "Gallery",
-            href: "/gallery",
-          },
+          { label: t("navGallery"), href: "/gallery" },
         ]}
       />
 
       <section className="py-16 md:py-24 bg-[#FFF9EC]">
-        <div className="max-w-7xl mx-auto px-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
           {/* View Toggle */}
           <div className="flex items-center justify-center gap-2 mb-6">
             <button
+              type="button"
               onClick={() => setView("photos")}
-              className={`px-6 py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              className={`px-6 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 view === "photos"
-                  ? "bg-[#B52A12] text-white border border-[#D9A52B] shadow-sm"
-                  : "bg-white border border-[#29211D]/15 text-[#29211D] hover:border-[#B52A12]"
+                  ? "bg-[#B52A12] text-white border border-[#D9A52B]/80 shadow-xs"
+                  : "bg-white border border-[#29211D]/15 text-[#29211D] hover:border-[#B52A12] hover:text-[#B52A12]"
               }`}
             >
-              {language === "hi"
-                ? "तस्वीरें"
-                : language === "gu"
-                ? "તસવીરો"
-                : "Photos"}
+              {language === "hi" ? "तस्वीरें" : language === "gu" ? "તસવીરો" : "Photos"}
             </button>
             <button
+              type="button"
               onClick={() => setView("albums")}
-              className={`px-6 py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              className={`px-6 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 view === "albums"
-                  ? "bg-[#B52A12] text-white border border-[#D9A52B] shadow-sm"
-                  : "bg-white border border-[#29211D]/15 text-[#29211D] hover:border-[#B52A12]"
+                  ? "bg-[#B52A12] text-white border border-[#D9A52B]/80 shadow-xs"
+                  : "bg-white border border-[#29211D]/15 text-[#29211D] hover:border-[#B52A12] hover:text-[#B52A12]"
               }`}
             >
-              {language === "hi"
-                ? "एल्बम"
-                : language === "gu"
-                ? "આલ્બમ"
-                : "Albums"}
+              {language === "hi" ? "एल्बम" : language === "gu" ? "આલ્બમ" : "Albums"}
             </button>
           </div>
 
@@ -149,22 +96,16 @@ export default function GalleryPage() {
           <div className="flex flex-wrap items-center justify-center gap-2 mb-10">
             {categories.map((cat) => {
               const label =
-                language === "hi"
-                  ? cat.labelHi
-                  : language === "gu"
-                  ? cat.labelGu
-                  : cat.labelEn;
+                language === "hi" ? cat.labelHi : language === "gu" ? cat.labelGu : cat.labelEn;
               return (
                 <button
                   key={cat.key}
-                  onClick={() => {
-                    setFilter(cat.key);
-                    setLightbox(null);
-                  }}
-                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                  type="button"
+                  onClick={() => setFilter(cat.key)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                     filter === cat.key
                       ? "bg-[#FAF2E0] text-[#B52A12] border border-[#D9A52B]"
-                      : "bg-white border border-[#29211D]/10 text-[#5C4E46] hover:text-[#B52A12]"
+                      : "bg-white border border-[#29211D]/12 text-[#5C4E46] hover:text-[#B52A12]"
                   }`}
                 >
                   {label}
@@ -173,180 +114,172 @@ export default function GalleryPage() {
             })}
           </div>
 
-          {(view === "photos"
-            ? filtered.length === 0
-            : filteredAlbums.length === 0) && (
+          {(view === "photos" ? filteredPhotos.length === 0 : filteredAlbums.length === 0) ? (
             <div className="max-w-xl mx-auto rounded-2xl border border-dashed border-[#D9A52B]/40 bg-white px-6 py-14 text-center">
               <Images size={28} className="mx-auto mb-4 text-[#B52A12]" />
-              <p className="text-sm font-bold text-[#29211D]">
-                {t("galleryPlaceholder")}
-              </p>
+              <p className="text-sm font-bold text-[#29211D]">{t("galleryPlaceholder")}</p>
               <p className="text-xs text-[#5C4E46] mt-1">
                 {language === "hi"
-                  ? "सत्यापित छायाचित्र शीघ्र ही यहाँ प्रदर्शित किए जाएंगे।"
+                  ? "इस श्रेणी के सत्यापित छायाचित्र शीघ्र ही यहाँ प्रदर्शित किए जाएंगे।"
                   : language === "gu"
-                  ? "પ્રમાણિત તસવીરો ટૂંક સમયમાં અહીં ઉપલબ્ધ થશે."
-                  : "Verified event archives will be displayed here once curated."}
+                  ? "આ શ્રેણીની પ્રમાણિત તસવીરો ટૂંક સમયમાં અહીં ઉપલબ્ધ થશે."
+                  : "Verified photographs for this category will appear here once added."}
               </p>
             </div>
-          )}
-
-          {view === "photos" ? (
-            /* Photo Grid */
-            <div className="columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
-              {filtered.map((img, index) => (
-                <motion.div
+          ) : view === "photos" ? (
+            /* Photos Grid — Preserves original image quality & natural aspect ratio */
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredPhotos.map((img, index) => (
+                <Reveal
                   key={img.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true, margin: "-20px" }}
-                  transition={{ duration: 0.4, delay: (index % 4) * 0.08 }}
-                  className={`group relative rounded-2xl overflow-hidden cursor-pointer border border-[#D9A52B]/40 bg-gradient-to-br ${gradients[index % gradients.length]} break-inside-avoid`}
-                  style={{
-                    aspectRatio: `${img.width || 4}/${img.height || 3}`,
-                  }}
-                  onClick={() => setLightbox(index)}
+                  as="figure"
+                  y={16}
+                  duration={0.45}
+                  delay={index * 0.06}
+                  innerClassName="group rounded-2xl bg-white border border-[#D9A52B]/35 overflow-hidden shadow-xs hover:shadow-md hover:border-[#B52A12]/60 transition-[border-color,box-shadow] duration-200 cursor-pointer"
+                  onClick={() => setLightboxImage(img)}
                 >
-                  {img.src && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                  <div
+                    className="relative w-full bg-[#FAF2E0]/60 overflow-hidden"
+                    style={{ aspectRatio: `${img.width} / ${img.height}` }}
+                  >
+                    <Image
                       src={img.src}
-                      alt={img.alt || img.title}
+                      alt={img.alt}
+                      fill
                       loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]"
                     />
-                  )}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/45 transition-colors duration-300" />
-                  <div className="absolute inset-0 flex items-end p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <div>
-                      <p className="text-white font-semibold text-sm">
-                        {language === "hi" && img.titleHi
-                          ? img.titleHi
-                          : img.title}
-                      </p>
-                      <p className="text-white/75 text-xs capitalize">
-                        {img.category}
-                      </p>
+                    <div className="absolute inset-0 bg-[#29211D]/0 group-hover:bg-[#29211D]/15 transition-colors duration-200 flex items-center justify-center">
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 text-[#B52A12] text-xs font-semibold shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                        <ZoomIn size={14} />
+                        {t("brandKitZoom")}
+                      </span>
                     </div>
                   </div>
-                </motion.div>
+                  <figcaption className="px-4 py-3 border-t border-[#D9A52B]/20 flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-[#29211D] truncate">
+                      {getImageTitle(img)}
+                    </span>
+                    <span className="text-[11px] font-medium text-[#5C4E46] capitalize shrink-0">
+                      {img.category}
+                    </span>
+                  </figcaption>
+                </Reveal>
               ))}
             </div>
           ) : (
             /* Albums Grid */
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredAlbums.map((album, index) => (
-                <motion.div
+                <Reveal
                   key={album.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: index * 0.1 }}
+                  as="button"
+                  y={16}
+                  duration={0.45}
+                  delay={index * 0.06}
                   onClick={() => {
                     setFilter(album.category);
                     setView("photos");
                   }}
-                  className={`group relative rounded-2xl overflow-hidden cursor-pointer border border-[#D9A52B]/40 bg-gradient-to-br ${gradients[index % gradients.length]} aspect-[4/3]`}
+                  innerClassName="w-full group text-left rounded-2xl overflow-hidden bg-white border border-[#D9A52B]/35 shadow-xs hover:shadow-md hover:border-[#B52A12]/60 transition-[border-color,box-shadow] duration-200 cursor-pointer"
                 >
-                  {album.cover && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                  <div className="relative aspect-[4/3] w-full bg-[#FAF2E0]/60 overflow-hidden">
+                    <Image
                       src={album.cover}
                       alt={album.title}
+                      fill
                       loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-contain p-3 transition-transform duration-300 group-hover:scale-[1.03]"
                     />
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                  <div className="absolute bottom-0 inset-x-0 p-5">
-                    <h3 className="text-white font-bold text-lg">
-                      {language === "hi" && album.titleHi
-                        ? album.titleHi
-                        : album.title}
-                    </h3>
-                    <div className="flex items-center gap-2 text-white/80 text-xs mt-1">
-                      <Images size={14} />
-                      <span>{album.count ?? 0} Photos</span>
-                    </div>
                   </div>
-                </motion.div>
+                  <div className="p-4 border-t border-[#D9A52B]/20 flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#29211D] group-hover:text-[#B52A12] transition-colors">
+                        {language === "hi"
+                          ? album.titleHi
+                          : language === "gu"
+                          ? album.titleGu
+                          : album.title}
+                      </h3>
+                      <p className="text-xs text-[#5C4E46] mt-0.5 flex items-center gap-1.5">
+                        <Images size={13} className="text-[#B52A12]" />
+                        <span>
+                          {album.count}{" "}
+                          {language === "hi"
+                            ? "चित्र"
+                            : language === "gu"
+                            ? "તસવીર"
+                            : album.count === 1
+                            ? "Photo"
+                            : "Photos"}
+                        </span>
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold text-[#5C4E46]">{album.date}</span>
+                  </div>
+                </Reveal>
               ))}
             </div>
           )}
         </div>
       </section>
 
-      {/* Lightbox Modal */}
+      {/* High-Resolution Lightbox Modal */}
       <AnimatePresence>
-        {activePhoto && lightbox !== null && (
+        {lightboxImage && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#29211D]/92 flex items-center justify-center p-4"
-            onClick={() => setLightbox(null)}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[80] bg-[#29211D]/92 flex flex-col items-center justify-center p-4 sm:p-6"
+            onClick={() => setLightboxImage(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={getImageTitle(lightboxImage)}
           >
-            <button
-              type="button"
-              onClick={() => setLightbox(null)}
-              aria-label="Close lightbox"
-              className="absolute top-5 right-5 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
-            >
-              <X size={20} />
-            </button>
-
-            {filtered.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setLightbox(
-                      (lightbox - 1 + filtered.length) % filtered.length
-                    );
-                  }}
-                  aria-label="Previous photo"
-                  className="absolute left-4 sm:left-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
-                >
-                  <ChevronLeft size={22} />
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setLightbox((lightbox + 1) % filtered.length);
-                  }}
-                  aria-label="Next photo"
-                  className="absolute right-4 sm:right-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
-                >
-                  <ChevronRight size={22} />
-                </button>
-              </>
-            )}
-
             <div
-              className="max-w-4xl w-full flex flex-col items-center gap-3"
+              className="relative max-w-5xl max-h-[92vh] w-full flex flex-col items-center"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="max-h-[78vh] overflow-hidden rounded-2xl border-2 border-[#D9A52B] bg-black shadow-2xl">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={activePhoto.src}
-                  alt={activePhoto.alt || activePhoto.title}
-                  className="max-h-[78vh] w-auto object-contain"
-                />
+              <div className="w-full flex items-center justify-between pb-3 text-white gap-3">
+                <span className="text-xs sm:text-sm font-semibold text-[#E5B84B] truncate">
+                  {getImageTitle(lightboxImage)}
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <a
+                    href={lightboxImage.src}
+                    download
+                    className="px-3 py-1.5 rounded-lg bg-white text-[#29211D] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#FAF2E0] transition-colors"
+                    aria-label="Download image"
+                  >
+                    <Download size={14} />
+                    <span className="hidden sm:inline">
+                      {language === "hi" ? "डाउनलोड" : language === "gu" ? "ડાઉનલોડ" : "Download"}
+                    </span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxImage(null)}
+                    className="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer"
+                    aria-label="Close preview"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
               </div>
-              <div className="text-center text-white">
-                <p className="text-base font-bold">
-                  {language === "hi" && activePhoto.titleHi
-                    ? activePhoto.titleHi
-                    : activePhoto.title}
-                </p>
-                <p className="text-xs text-[#D9A52B] uppercase tracking-wider mt-0.5">
-                  {activePhoto.category} • {lightbox + 1} / {filtered.length}
-                </p>
+
+              <div className="relative w-full h-[76vh] bg-[#FFF9EC] rounded-2xl overflow-hidden p-3 flex items-center justify-center shadow-2xl border border-[#D9A52B]/60">
+                <Image
+                  src={lightboxImage.src}
+                  alt={lightboxImage.alt}
+                  fill
+                  className="object-contain p-2"
+                  sizes="(max-width: 1280px) 100vw, 1200px"
+                />
               </div>
             </div>
           </motion.div>

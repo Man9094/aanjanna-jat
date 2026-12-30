@@ -39,10 +39,13 @@
   --color-card: var(--card-bg);
   --color-card-foreground: var(--card-fg);
 
-  /* Fonts with Multilingual Harmony (English, Devanagari Hindi & Gujarati) */
-  --font-poppins: var(--font-loaded-poppins), var(--font-loaded-noto-sans-dev), var(--font-loaded-noto-sans-guj), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-devanagari: var(--font-loaded-noto-sans-dev), var(--font-loaded-noto-sans-guj), "Shruti", "Gujarati MT", "Devanagari MT", "Mangal", sans-serif;
+  /* Unified Global Typography — Exact Font Family of Landing Page Main Heading */
   --font-display: var(--font-loaded-cinzel), var(--font-loaded-playfair), var(--font-loaded-noto-serif-dev), var(--font-loaded-noto-serif-guj), serif;
+  --font-sans: var(--font-display);
+  --font-serif: var(--font-display);
+  --font-mono: var(--font-display);
+  --font-poppins: var(--font-display);
+  --font-devanagari: var(--font-display);
 
   /* Organic Spring-based Motion */
   --animate-fade-in: fadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -115,10 +118,15 @@
 }
 
 html {
-  scroll-behavior: smooth;
   scroll-padding-top: 5.5rem;
   background-color: #FFF9EC;
   color: #29211D;
+  font-family: var(--font-display);
+}
+
+section[id],
+[id] {
+  scroll-margin-top: 5.5rem;
 }
 
 /* Reduced Motion Compliance */
@@ -139,9 +147,16 @@ html {
 body {
   background-color: #FFF9EC;
   color: #29211D;
-  font-family: var(--font-poppins);
+  font-family: var(--font-display);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 /* ===== EDITORIAL CRAFTSMANSHIP & HAIRLINES ===== */
@@ -157,19 +172,13 @@ body {
   border-bottom: 1px solid rgba(41, 33, 29, 0.1);
 }
 
-/* Text Gradients (Dignified Ceremonial) */
+/* Ceremonial Brand Text Utility (Solid Institutional Color) */
 .gradient-text {
-  background: linear-gradient(135deg, #B52A12 0%, #E66A16 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #B52A12;
 }
 
 .gradient-text-maroon {
-  background: linear-gradient(135deg, #B52A12 0%, #8F1F0B 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #8F1F0B;
 }
 
 /* Hover & Focus Interactions */
@@ -200,7 +209,47 @@ body {
 *:focus-visible {
   outline: 2px solid #B52A12;
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
+}
+
+/* ===== TRANSPARENT GLASSMORPHISM NAVIGATION SYSTEM ===== */
+.liquid-glass-nav {
+  background-color: rgba(255, 250, 240, 0.36);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  backdrop-filter: blur(14px) saturate(145%);
+  border-bottom: 1px solid rgba(217, 165, 43, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 4px 18px -10px rgba(41, 33, 29, 0.06);
+}
+
+.liquid-glass-nav-scrolled {
+  background-color: rgba(255, 250, 240, 0.62);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  backdrop-filter: blur(16px) saturate(155%);
+  border-bottom: 1px solid rgba(217, 165, 43, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 8px 24px -12px rgba(41, 33, 29, 0.1);
+}
+
+.liquid-glass-panel {
+  background-color: rgba(255, 251, 242, 0.84);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 0 0 1px rgba(217, 165, 43, 0.22),
+    0 16px 36px -14px rgba(41, 33, 29, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.liquid-glass-pill {
+  background-color: rgba(255, 255, 255, 0.52);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(217, 165, 43, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 .font-display {
@@ -231,8 +280,8 @@ body {
 }
 
 @keyframes marqueeLeft {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-50%); }
+  0% { transform: translate3d(0%, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
 }
 
 .animate-marquee-up {
@@ -244,13 +293,31 @@ body {
 }
 
 .animate-marquee-left {
-  animation: marqueeLeft 48s linear infinite;
+  animation: marqueeLeft var(--marquee-duration, 44s) linear infinite;
+  animation-play-state: running;
+  will-change: transform;
 }
 
 .animate-marquee-up:hover,
 .animate-marquee-down:hover,
-.animate-marquee-left:hover {
+.marquee-group:focus-within:has(:focus-visible) .animate-marquee-left,
+.marquee-group:active .animate-marquee-left {
   animation-play-state: paused;
+}
+
+@media (hover: hover) {
+  .marquee-group:hover .animate-marquee-left {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-up,
+  .animate-marquee-down,
+  .animate-marquee-left {
+    animation: none !important;
+    transform: none !important;
+  }
 }
 
 /* Google Translate Overrides */

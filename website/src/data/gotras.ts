@@ -248,3 +248,22 @@ export const anjanaChaudharyGotras: GotraItem[] = [
 
 // Backward-compatible alias for existing imports
 export const aanjanaGotras = anjanaChaudharyGotras;
+
+
+export const TOTAL_GOTRA_COUNT = anjanaChaudharyGotras.length;
+
+export function getGotraById(id: string): GotraItem | undefined {
+  return anjanaChaudharyGotras.find((g) => g.id === id);
+}
+
+export function searchGotras(query: string): GotraItem[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return anjanaChaudharyGotras;
+  return anjanaChaudharyGotras.filter(
+    (g) =>
+      g.hi.toLowerCase().includes(q) ||
+      g.gu.toLowerCase().includes(q) ||
+      g.en.toLowerCase().includes(q) ||
+      g.id.toLowerCase().includes(q)
+  );
+}

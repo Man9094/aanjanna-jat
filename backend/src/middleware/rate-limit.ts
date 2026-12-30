@@ -20,21 +20,24 @@ function getRouteKey(req: Request): string {
   return `${req.baseUrl}${req.path}`;
 }
 
-export function rateLimit(options: {
-  windowMs?: number;
-  maxRequests?: number;
-  message?: string;
-} = {}) {
-  const windowMs = options.windowMs ?? 15 * 60 * 1000; // default 15 minutes
-  const maxRequests = options.maxRequests ?? 5; // default 5 attempts
-  const message = options.message ?? "Too many requests. Please try again later.";
+export function rateLimit(
+  options: {
+    windowMs?: number;
+    maxRequests?: number;
+    message?: string;
+  } = {}
+) {
+  const windowMs = options.windowMs ?? 15 * 60 * 1000;
+  const maxRequests =
+    options.maxRequests ?? (process.env.NODE_ENV === "production" ? 10 : 100);
+  const message =
+    options.message ?? "Too many requests. Please try again later.";
 
   return (req: Request, res: Response, next: NextFunction) => {
     const ip = getClientIp(req);
     const key = `${getRouteKey(req)}:${ip}`;
     const now = Date.now();
 
-    // Clean up memory occasionally
     if (rateLimitMap.size > 10000) {
       for (const [k, v] of rateLimitMap.entries()) {
         if (v.resetTime <= now) rateLimitMap.delete(k);
@@ -62,5 +65,6 @@ export function rateLimit(options: {
 export function clearRateLimit(path: string, req: Request) {
   const ip = getClientIp(req);
   rateLimitMap.delete(`${path}:${ip}`);
+  rateLimitMap.delete(`${req.path}:${ip}`);
   rateLimitMap.delete(`${getRouteKey(req)}:${ip}`);
 }

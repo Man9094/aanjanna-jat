@@ -9,7 +9,7 @@ export type AnnouncementCategory =
 
 export interface Announcement {
   id: string;
-  slug: string;
+  slug?: string;
   title: string;
   titleHi?: string | null;
   titleGu?: string | null;
@@ -17,10 +17,10 @@ export interface Announcement {
   excerptHi?: string | null;
   content: string;
   contentHi?: string | null;
-  category: AnnouncementCategory;
-  author: string;
+  category?: AnnouncementCategory;
+  author?: string;
   image?: string | null;
-  featured: boolean;
+  featured?: boolean;
   isPublished: boolean;
   createdAt: string;
   updatedAt: string;
@@ -28,16 +28,16 @@ export interface Announcement {
 
 export interface CreateAnnouncementPayload {
   title: string;
-  titleHi?: string;
-  titleGu?: string;
+  titleHi?: string | null;
+  titleGu?: string | null;
   slug?: string;
-  excerpt?: string;
-  excerptHi?: string;
+  excerpt?: string | null;
+  excerptHi?: string | null;
   content: string;
-  contentHi?: string;
+  contentHi?: string | null;
   category?: AnnouncementCategory;
   author?: string;
-  image?: string;
+  image?: string | null;
   featured?: boolean;
   isPublished?: boolean;
 }
@@ -46,23 +46,23 @@ export class AnnouncementService {
   static async listPublished(category?: string): Promise<Announcement[]> {
     const res = await apiClient<{
       success: boolean;
-      data: { announcements: Announcement[] };
+      data?: { announcements?: Announcement[] };
     }>("/api/announcements", {
       method: "GET",
       params: category && category !== "all" ? { category } : undefined,
     });
-    return res.data?.announcements || [];
+    return Array.isArray(res?.data?.announcements) ? res.data.announcements : [];
   }
 
   static async getByIdOrSlug(idOrSlug: string): Promise<Announcement | null> {
     try {
       const res = await apiClient<{
         success: boolean;
-        data: { announcement: Announcement };
+        data?: { announcement?: Announcement };
       }>(`/api/announcements/${encodeURIComponent(idOrSlug)}`, {
         method: "GET",
       });
-      return res.data?.announcement || null;
+      return res?.data?.announcement || null;
     } catch {
       return null;
     }
@@ -71,9 +71,9 @@ export class AnnouncementService {
   static async listAll(): Promise<Announcement[]> {
     const res = await apiClient<{
       success: boolean;
-      data: { announcements: Announcement[] };
+      data?: { announcements?: Announcement[] };
     }>("/api/announcements/admin", { method: "GET" });
-    return res.data?.announcements || [];
+    return Array.isArray(res?.data?.announcements) ? res.data.announcements : [];
   }
 
   static async create(

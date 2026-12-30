@@ -14,7 +14,7 @@ const actionColors: Record<string, string> = {
 };
 
 export default async function AuditLogsPage() {
-  // SUPER_ADMIN only: enforced server-side
+  // SUPER_ADMIN only: enforced server-side in parallel with data fetch
   const [, data] = await Promise.all([
     requireAdmin("SUPER_ADMIN"),
     fetchAdminBackend<{ logs: AuditLogItem[] }>("/api/audit?limit=100"),

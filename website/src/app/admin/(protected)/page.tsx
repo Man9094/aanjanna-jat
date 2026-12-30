@@ -1,18 +1,15 @@
+import { cookies } from "next/headers";
 import { requireAdmin, fetchAdminBackend } from "@/services/admin-session";
 import {
   Users,
   UserCheck,
   UserX,
   Clock,
-  Compass,
+  Megaphone,
   FolderTree,
   Calendar,
   ScrollText,
   ArrowRight,
-  IndianRupee,
-  GraduationCap,
-  Droplets,
-  MessageSquare,
 } from "lucide-react";
 import Link from "next/link";
 import AdminStatCard from "@/components/admin/AdminStatCard";
@@ -32,15 +29,9 @@ interface DashboardStatsData {
     status: string;
     createdAt: string;
   }>;
-  pendingGotraSubmissions: number;
-  totalGotras: number;
   totalVillages: number;
   totalEvents: number;
   totalAnnouncements: number;
-  unreadContacts: number;
-  pendingBloodDonors: number;
-  pendingScholarships: number;
-  pendingUpiSubmissions: number;
   recentAuditLogs: Array<{
     id: string;
     action: string;
@@ -58,9 +49,6 @@ const auditActionLabels: Record<string, { label: string; color: string }> = {
   MEMBER_APPROVED: { label: "Approved Member", color: "bg-emerald-100 text-emerald-800" },
   MEMBER_REJECTED: { label: "Rejected Member", color: "bg-red-100 text-red-800" },
   MEMBER_UPDATED: { label: "Updated Member", color: "bg-blue-100 text-blue-800" },
-  GOTRA_CREATED: { label: "Added Gotra", color: "bg-[#FAF2E0] text-[#B52A12]" },
-  GOTRA_APPROVED: { label: "Approved Gotra", color: "bg-emerald-100 text-emerald-800" },
-  GOTRA_REJECTED: { label: "Rejected Gotra", color: "bg-red-100 text-red-800" },
   DIRECTORY_CREATED: { label: "Added Directory Village", color: "bg-amber-100 text-amber-800" },
   DIRECTORY_UPDATED: { label: "Updated Directory", color: "bg-blue-100 text-blue-800" },
   EVENT_CREATED: { label: "Created Event", color: "bg-[#FAF2E0] text-[#D9A52B]" },
@@ -70,31 +58,28 @@ const auditActionLabels: Record<string, { label: string; color: string }> = {
 };
 
 export default async function AdminDashboard() {
-  let stats: DashboardStatsData = {
+  const [admin, remoteStats, cookieStore] = await Promise.all([
+    requireAdmin("VIEWER"),
+    fetchAdminBackend<Partial<DashboardStatsData>>("/api/admin/stats"),
+    cookies(),
+  ]);
+
+  const rawLang = cookieStore.get("app_language")?.value;
+  const currentLang: "hi" | "gu" | "en" =
+    rawLang === "gu" || rawLang === "hi" || rawLang === "en" ? rawLang : "hi";
+
+  const stats: DashboardStatsData = {
     totalMembers: 0,
     pendingMembers: 0,
     approvedMembers: 0,
     rejectedMembers: 0,
     recentMembers: [],
-    pendingGotraSubmissions: 0,
-    totalGotras: 0,
     totalVillages: 0,
     totalEvents: 0,
     totalAnnouncements: 0,
-    unreadContacts: 0,
-    pendingBloodDonors: 0,
-    pendingScholarships: 0,
-    pendingUpiSubmissions: 0,
     recentAuditLogs: [],
+    ...(remoteStats || {}),
   };
-
-  const [admin, remoteStats] = await Promise.all([
-    requireAdmin("VIEWER"),
-    fetchAdminBackend<Partial<DashboardStatsData>>("/api/admin/stats"),
-  ]);
-  if (remoteStats) {
-    stats = { ...stats, ...remoteStats };
-  }
 
   const {
     totalMembers,
@@ -102,14 +87,9 @@ export default async function AdminDashboard() {
     approvedMembers,
     rejectedMembers,
     recentMembers,
-    pendingGotraSubmissions,
-    totalGotras,
     totalVillages,
     totalEvents,
-    unreadContacts,
-    pendingBloodDonors,
-    pendingScholarships,
-    pendingUpiSubmissions,
+    totalAnnouncements,
     recentAuditLogs,
   } = stats;
 
@@ -118,9 +98,25 @@ export default async function AdminDashboard() {
       {/* Page Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold text-[#1a1a1a]">Dashboard Overview</h1>
+          <h1 className="text-2xl font-bold text-[#1a1a1a]">
+            {currentLang === "gu"
+              ? "ડેશબોર્ડ ઝાંખી"
+              : currentLang === "hi"
+              ? "डैशबोर्ड अवलोकन"
+              : "Dashboard Overview"}
+          </h1>
           <p className="mt-1 text-sm text-[#777]">
-            Authenticated as <strong className="text-[#8B1E1E]">{admin.name}</strong> ({admin.role}). Live database metrics.
+            {currentLang === "gu"
+              ? "પ્રમાણિત સત્તાવાર"
+              : currentLang === "hi"
+              ? "प्राधिकृत प्रशासनिक सत्र"
+              : "Authenticated as"}{" "}
+            <strong className="text-[#8B1E1E]">{admin.name}</strong> ({admin.role}).{" "}
+            {currentLang === "gu"
+              ? "લાઇવ ડેટાબેઝ મેટ્રિક્સ."
+              : currentLang === "hi"
+              ? "लाइव डेटाबेस मेट्रिक्स।"
+              : "Live database metrics."}
           </p>
         </div>
       </div>
@@ -164,22 +160,13 @@ export default async function AdminDashboard() {
           subtext="All member records"
         />
         <AdminStatCard
-          label="Pending Gotras"
-          labelHi="लंबित गोत्र अनुमोदन"
-          value={pendingGotraSubmissions}
-          icon={Compass}
-          colorClass="bg-amber-600"
-          iconColorClass="text-amber-100"
-          subtext="Submissions to review"
-        />
-        <AdminStatCard
-          label="Verified Gotras"
-          labelHi="सत्यापित गोत्र"
-          value={totalGotras}
-          icon={Compass}
-          colorClass="bg-[#8B1E1E]"
-          iconColorClass="text-[#C8A24A]"
-          subtext="In official registry"
+          label="Published Announcements"
+          labelHi="प्रकाशित विज्ञप्तियां"
+          value={totalAnnouncements}
+          icon={Megaphone}
+          colorClass="bg-[#B52A12]"
+          iconColorClass="text-[#D9A52B]"
+          subtext="Active public bulletins"
         />
         <AdminStatCard
           label="Directory Villages"
@@ -199,42 +186,6 @@ export default async function AdminDashboard() {
           iconColorClass="text-[#D9A52B]"
           subtext="Scheduled events"
         />
-        <AdminStatCard
-          label="Pending UPI UTRs"
-          labelHi="लंबित यूपीआई दान"
-          value={pendingUpiSubmissions}
-          icon={IndianRupee}
-          colorClass="bg-amber-700"
-          iconColorClass="text-amber-100"
-          subtext="Donations to verify"
-        />
-        <AdminStatCard
-          label="Scholarship Apps"
-          labelHi="लंबित छात्रवृत्ति"
-          value={pendingScholarships}
-          icon={GraduationCap}
-          colorClass="bg-indigo-700"
-          iconColorClass="text-indigo-100"
-          subtext="Awaiting review"
-        />
-        <AdminStatCard
-          label="Pending Blood Donors"
-          labelHi="लंबित रक्तदाता"
-          value={pendingBloodDonors}
-          icon={Droplets}
-          colorClass="bg-rose-700"
-          iconColorClass="text-rose-100"
-          subtext="Awaiting approval"
-        />
-        <AdminStatCard
-          label="Unread Inquiries"
-          labelHi="अपठित संदेश"
-          value={unreadContacts}
-          icon={MessageSquare}
-          colorClass="bg-slate-700"
-          iconColorClass="text-slate-100"
-          subtext="Helpdesk messages"
-        />
       </div>
 
       {/* Two Column Section: Recent Applications & Recent Administrative Activity */}
@@ -243,14 +194,27 @@ export default async function AdminDashboard() {
         <div className="rounded-xl border border-[#E5DDD3] bg-white shadow-sm flex flex-col">
           <div className="flex items-center justify-between border-b border-[#E5DDD3] px-5 py-4">
             <div>
-              <h2 className="text-sm font-bold text-[#1a1a1a]">Recent Pending Applications</h2>
-              <p className="text-xs text-[#888]">Members awaiting review</p>
+              <h2 className="text-sm font-bold text-[#1a1a1a]">
+                {currentLang === "gu"
+                  ? "તાજેતરની પેન્ડિંગ અરજીઓ"
+                  : currentLang === "hi"
+                  ? "हाल के लंबित सदस्यता अनुरोध"
+                  : "Recent Pending Applications"}
+              </h2>
+              <p className="text-xs text-[#888]">
+                {currentLang === "gu"
+                  ? "સમીક્ષા માટે રાહ જોઈ રહેલા સભ્યો"
+                  : currentLang === "hi"
+                  ? "सत्यापन हेतु प्रतीक्षारत सदस्य"
+                  : "Members awaiting review"}
+              </p>
             </div>
             <Link
               href="/admin/members?status=PENDING"
               className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B1E1E] hover:underline"
             >
-              View All <ArrowRight size={12} />
+              {currentLang === "gu" ? "બધા જુઓ" : currentLang === "hi" ? "सभी देखें" : "View All"}{" "}
+              <ArrowRight size={12} />
             </Link>
           </div>
 
@@ -258,9 +222,21 @@ export default async function AdminDashboard() {
             {recentMembers.length === 0 ? (
               <AdminEmptyState
                 icon={Clock}
-                title="No pending membership applications"
-                titleHi="कोई लंबित सदस्यता अनुरोध नहीं है"
-                description="All submitted membership requests have been processed."
+                title={
+                  currentLang === "gu"
+                    ? "કોઈ પેન્ડિંગ સભ્યપદ વિનંતી નથી"
+                    : currentLang === "hi"
+                    ? "कोई लंबित सदस्यता अनुरोध नहीं है"
+                    : "No pending membership applications"
+                }
+                titleHi="सौ सदस्यता अनुरोधों पर कार्यवाही हो चुकी है"
+                description={
+                  currentLang === "gu"
+                    ? "સબમિટ કરેલી તમામ સભ્યપદ વિનંતીઓ પર પ્રક્રિયા કરવામાં આવી છે."
+                    : currentLang === "hi"
+                    ? "जमा किए गए सभी सदस्यता अनुरोधों पर कार्यवाही हो चुकी है।"
+                    : "All submitted membership requests have been processed."
+                }
               />
             ) : (
               <div className="overflow-x-auto">
@@ -293,7 +269,11 @@ export default async function AdminDashboard() {
                             href={`/admin/members/${member.id}`}
                             className="text-xs font-semibold text-[#8B1E1E] hover:underline"
                           >
-                            Review →
+                            {currentLang === "gu"
+                              ? "સમીક્ષા કરો →"
+                              : currentLang === "hi"
+                              ? "समीक्षा करें →"
+                              : "Review →"}
                           </Link>
                         </td>
                       </tr>
@@ -309,15 +289,28 @@ export default async function AdminDashboard() {
         <div className="rounded-xl border border-[#E5DDD3] bg-white shadow-sm flex flex-col">
           <div className="flex items-center justify-between border-b border-[#E5DDD3] px-5 py-4">
             <div>
-              <h2 className="text-sm font-bold text-[#1a1a1a]">Recent Administrative Activity</h2>
-              <p className="text-xs text-[#888]">Live actions from immutable audit trail</p>
+              <h2 className="text-sm font-bold text-[#1a1a1a]">
+                {currentLang === "gu"
+                  ? "તાજેતરની વહીવટી પ્રવૃત્તિ"
+                  : currentLang === "hi"
+                  ? "हाल की प्रशासनिक गतिविधियां"
+                  : "Recent Administrative Activity"}
+              </h2>
+              <p className="text-xs text-[#888]">
+                {currentLang === "gu"
+                  ? "ઓડિટ ટ્રેલ પરથી લાઇવ ક્રિયાઓ"
+                  : currentLang === "hi"
+                  ? "अपरिवर्तनीय ऑडिट ट्रेल से लाइव गतिविधियां"
+                  : "Live actions from immutable audit trail"}
+              </p>
             </div>
             {admin.role === "SUPER_ADMIN" && (
               <Link
                 href="/admin/audit-logs"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B1E1E] hover:underline"
               >
-                All Logs <ArrowRight size={12} />
+                {currentLang === "gu" ? "તમામ લૉગ્સ" : currentLang === "hi" ? "सभी लॉग" : "All Logs"}{" "}
+                <ArrowRight size={12} />
               </Link>
             )}
           </div>
@@ -338,9 +331,14 @@ export default async function AdminDashboard() {
                     color: "bg-gray-100 text-gray-700",
                   };
                   return (
-                    <div key={log.id} className="flex items-center justify-between px-5 py-3 text-xs hover:bg-[#FAF9F7] transition-colors">
+                    <div
+                      key={log.id}
+                      className="flex items-center justify-between px-5 py-3 text-xs hover:bg-[#FAF9F7] transition-colors"
+                    >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className={`inline-block rounded-full px-2 py-0.5 font-semibold text-[10px] shrink-0 ${badge.color}`}>
+                        <span
+                          className={`inline-block rounded-full px-2 py-0.5 font-semibold text-[10px] shrink-0 ${badge.color}`}
+                        >
                           {badge.label}
                         </span>
                         <span className="text-[#666] truncate font-medium">

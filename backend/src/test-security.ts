@@ -1,3 +1,7 @@
+import path from "path";
+import dotenv from "dotenv";
+dotenv.config({ path: path.resolve(__dirname, "../.env") });
+
 import http from "http";
 import { app } from "./app";
 import { env } from "./config/env";
@@ -9,9 +13,9 @@ async function runTests() {
   console.log("==================================================\n");
 
   const server = http.createServer(app);
-  await new Promise<void>((resolve) => server.listen(0, resolve));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address() as { port: number };
-  const baseUrl = `http://localhost:${address.port}`;
+  const baseUrl = `http://127.0.0.1:${address.port}`;
 
   async function request(
     path: string,
@@ -25,6 +29,7 @@ async function runTests() {
     const url = new URL(path, baseUrl);
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
+      Host: "localhost",
       ...(options.headers || {}),
     };
     if (options.token) {
@@ -38,10 +43,11 @@ async function runTests() {
     });
 
     let data: any;
+    const text = await res.text();
     try {
-      data = await res.json();
+      data = JSON.parse(text);
     } catch {
-      data = await res.text();
+      data = text;
     }
 
     return { status: res.status, data, headers: res.headers };
@@ -64,7 +70,7 @@ async function runTests() {
     // TEST 1: Health check
     const health = await request("/api/health");
     assert(
-      health.status === 200 && health.data.status === "ok",
+      health.status === 200 && health.data?.status === "ok",
       "1. Backend health check returns 200 OK"
     );
 
@@ -75,19 +81,26 @@ async function runTests() {
       "2. Unauthenticated admin endpoint returns 401"
     );
 
-    // TEST 3: Invalid login returns 401 generic error
+    // TEST 3: Invalid login password returns 401 generic error
     const badLogin = await request("/api/auth/login", {
       method: "POST",
-      body: { email: env.INITIAL_ADMIN_EMAIL, password: "wrong-password-xyz" },
+      body: { username: env.ADMIN_USERNAME, password: "wrong-password-xyz" },
     });
     assert(
       badLogin.status === 401 &&
-        badLogin.data.error === "Invalid email or password.",
+        badLogin.data.error === "Invalid username or password.",
       "3. Invalid login returns 401 with generic error"
     );
 
-    // TEST 4A: Valid login via USERNAME (from .env) returns JWT token
-    const usernameLogin = await request("/api/auth/login", {
+    // TEST 3B: Unauthorized username is blocked with 401
+    const unauthorizedUser = await request("/api/auth/login", {
+      method: "POST",
+      body: { username: "unauthorized_user", password: env.INITIAL_ADMIN_PASSWORD },
+    });
+    assert(unauthorizedUser.status === 401, "3b. Unauthorized username attempt is rejected with 401");
+
+    // TEST 4: Valid login via USERNAME returns JWT token
+    const goodLogin = await request("/api/auth/login", {
       method: "POST",
       body: {
         username: env.ADMIN_USERNAME,
@@ -95,21 +108,8 @@ async function runTests() {
       },
     });
     assert(
-      usernameLogin.status === 200 && !!usernameLogin.data?.data?.token,
-      `4A. Valid admin login via username ("${env.ADMIN_USERNAME}") returns 200 & JWT`
-    );
-
-    // TEST 4B: Valid login via EMAIL returns JWT token
-    const goodLogin = await request("/api/auth/login", {
-      method: "POST",
-      body: {
-        email: env.INITIAL_ADMIN_EMAIL,
-        password: env.INITIAL_ADMIN_PASSWORD,
-      },
-    });
-    assert(
       goodLogin.status === 200 && !!goodLogin.data?.data?.token,
-      `4B. Valid admin login via email ("${env.INITIAL_ADMIN_EMAIL}") returns 200 & JWT`
+      `4. Valid admin login via username ("${env.ADMIN_USERNAME}") returns 200 & JWT`
     );
     const token = goodLogin.data.data.token;
 
@@ -121,6 +121,9 @@ async function runTests() {
         stats.data.data.totalMembers >= 0,
       "5. Authenticated admin stats returns 200 with full verified gotra registry (>= 233)"
     );
+
+    // Ensure clean state for member tests
+    await prisma.member.deleteMany({ where: { contact: "9876543210" } }).catch(() => {});
 
     // TEST 6: Public membership form registration + Mass assignment protection
     const memberReg = await request("/api/members", {
@@ -309,7 +312,7 @@ async function runTests() {
       method: "POST",
       body: {
         amount: 500,
-        category: "Education & Scholarships",
+        category: "Community Development",
         donorName: "Test Donor",
         email: "donor@aanjanajat.org",
         phone: "9876543210",
@@ -334,51 +337,63 @@ async function runTests() {
       );
     }
 
-    // TEST 21: Contact, Blood Donors, Scholarships, Subscriptions public endpoints
-    const contactRes = await request("/api/contact", {
-      method: "POST",
+    // TEST 21: Authorized CSV Export returns text/csv
+    const csvExport = await request("/api/members/export", { token });
+    assert(
+      csvExport.status === 200 &&
+        typeof csvExport.data === "string" &&
+        csvExport.data.includes("Application ID") &&
+        csvExport.data.includes("Full Name"),
+      "21. Authorized member export returns valid CSV with headers"
+    );
+
+    // TEST 22: Update member status & private adminNote via PATCH /api/members/:id/status
+    const statusUpdate = await request(`/api/members/${createdMemberId}/status`, {
+      method: "PATCH",
+      token,
       body: {
-        name: "Kishan Chaudhary",
-        phone: "9876543210",
-        email: "kishan@example.com",
-        subject: "General Inquiry",
-        message: "Testing MongoDB contact inquiry persistence.",
+        status: "APPROVED",
+        reviewNote: "Verified all documents and gotra validity",
+        adminNote: "Internal committee approved",
       },
     });
-    assert(contactRes.status === 201, "21. Public contact inquiry saved");
-    const contactId = contactRes.data.data.id;
+    assert(
+      statusUpdate.status === 200 &&
+        statusUpdate.data.data.member.status === "APPROVED" &&
+        statusUpdate.data.data.member.adminNote === "Internal committee approved",
+      "22. Admin can update member status and private admin notes via PATCH"
+    );
 
-    const donorRes = await request("/api/blood-donors/register", {
+    // TEST 23: Update admin note via PATCH /api/members/:id/note
+    const noteUpdate = await request(`/api/members/${createdMemberId}/note`, {
+      method: "PATCH",
+      token,
+      body: { adminNote: "Follow up with village youth representative" },
+    });
+    assert(
+      noteUpdate.status === 200 &&
+        noteUpdate.data.data.member.adminNote === "Follow up with village youth representative",
+      "23. Admin can update private notes on member application"
+    );
+
+    // TEST 24: Duplicate registration prevention within 5 minutes
+    const duplicateReg = await request("/api/members", {
       method: "POST",
       body: {
-        name: "Mohan Patel",
-        phone: "9876543211",
-        bloodGroup: "B+",
-        city: "Mehsana",
+        name: "Ramesh Patel",
+        gotra: "solanki",
+        village: "Dethali",
+        district: "Patan",
         state: "Gujarat",
-      },
-    });
-    assert(donorRes.status === 201, "22. Public blood donor registration saved");
-    const donorId = donorRes.data.data.donor.id;
-
-    const schPrograms = await request("/api/scholarships/programs");
-    assert(
-      schPrograms.status === 200 && schPrograms.data.data.count >= 6,
-      "23. Public scholarship programs returns seeded 2026-27 schemes"
-    );
-
-    const subRes = await request("/api/subscriptions", {
-      method: "POST",
-      body: {
-        email: "notify-test@aanjanajat.org",
-        source: "matrimonial",
+        contact: "9876543210",
       },
     });
     assert(
-      subRes.status === 201,
-      "24. Public waitlist/newsletter subscription saved idempotently"
+      (duplicateReg.status === 200 || duplicateReg.status === 201) &&
+        duplicateReg.data.data.id === createdMemberId &&
+        duplicateReg.data.data.message.includes("already received"),
+      "24. Duplicate submission within 5 minutes handled safely without creating duplicate"
     );
-    const subscriptionId = subRes.data.data.id;
 
     // TEST 25: Audit logs & Security headers
     const auditRes = await request("/api/audit", { token });
@@ -391,29 +406,11 @@ async function runTests() {
     );
 
     // Cleanup temporary test records
-    await request(`/api/members/${createdMemberId}`, {
-      method: "DELETE",
-      token,
-    });
-    await request(`/api/gotras/admin/testgotraverify`, {
-      method: "DELETE",
-      token,
-    });
+    await request(`/api/members/${createdMemberId}`, { method: "DELETE", token });
+    await request(`/api/gotras/admin/testgotraverify`, { method: "DELETE", token });
     await request(`/api/directory/admin/${locId}`, { method: "DELETE", token });
     await request(`/api/events/admin/${eventId}`, { method: "DELETE", token });
     await request(`/api/announcements/${annId}`, { method: "DELETE", token });
-    await request(`/api/contact/admin/${contactId}`, {
-      method: "DELETE",
-      token,
-    });
-    await request(`/api/blood-donors/admin/${donorId}`, {
-      method: "DELETE",
-      token,
-    });
-    await request(`/api/subscriptions/admin/${subscriptionId}`, {
-      method: "DELETE",
-      token,
-    });
   } finally {
     await prisma.$disconnect();
     server.close();

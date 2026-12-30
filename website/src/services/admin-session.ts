@@ -22,6 +22,13 @@ export function hasRole(
   return userLevel >= requiredLevel;
 }
 
+/**
+ * Resolves the normalized internal backend URL for Next.js Server Components.
+ */
+export function getBackendInternalUrl(): string {
+  return getApiBaseUrl();
+}
+
 export async function fetchAdminBackend<T>(
   endpoint: string
 ): Promise<T | null> {
@@ -30,7 +37,7 @@ export async function fetchAdminBackend<T>(
     const sessionToken = cookieStore.get("admin_session")?.value;
     if (!sessionToken) return null;
 
-    const apiUrl = getApiBaseUrl();
+    const apiUrl = getBackendInternalUrl();
     const res = await fetch(
       `${apiUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`,
       {
@@ -50,6 +57,9 @@ export async function fetchAdminBackend<T>(
   }
 }
 
+/**
+ * Request-deduplicated authoritative admin session check against backend /api/auth/me.
+ */
 export const getAdminSession = cache(
   async (): Promise<AdminUser | null> => {
     const data = await fetchAdminBackend<{ admin?: AdminUser }>("/api/auth/me");
@@ -57,13 +67,20 @@ export const getAdminSession = cache(
   }
 );
 
+/**
+ * Requires admin session on server components, redirecting to /admin/login if unauthenticated.
+ */
 export async function requireAdmin(
-  minRole: AdminRole = "VIEWER"
+  minRole: AdminRole = "VIEWER",
+  callbackPath?: string
 ): Promise<AdminUser> {
   const admin = await getAdminSession();
 
   if (!admin) {
-    redirect("/admin/login");
+    const target = callbackPath
+      ? `/admin/login?callbackUrl=${encodeURIComponent(callbackPath)}`
+      : "/admin/login";
+    redirect(target);
   }
 
   if (!hasRole(admin.role, minRole)) {

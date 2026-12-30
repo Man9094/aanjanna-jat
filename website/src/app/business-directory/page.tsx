@@ -3,7 +3,6 @@
 import { motion } from "framer-motion";
 import { Store } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
-import WaitlistForm from "@/components/shared/WaitlistForm";
 import { useLanguage } from "@/context/LanguageContext";
 
 const categories = [
@@ -62,7 +61,7 @@ export default function BusinessDirectoryPage() {
                 : "Our verified directory linking community entrepreneurs and service providers is under preparation. Register below for early notification."}
             </p>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mb-10">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {categories.map((cat, i) => {
                 const label = language === "hi" ? cat.hi : language === "gu" ? cat.gu : cat.en;
                 return (
@@ -72,8 +71,6 @@ export default function BusinessDirectoryPage() {
                 );
               })}
             </div>
-
-            <WaitlistForm source="business-directory" />
           </motion.div>
         </div>
       </section>

@@ -2,8 +2,8 @@ import { apiClient } from "./api-client";
 
 export interface AdminUser {
   id: string;
-  username?: string;
-  email: string;
+  username: string;
+  email?: string;
   name: string;
   role: "SUPER_ADMIN" | "ADMIN" | "EDITOR" | "VIEWER";
   isActive?: boolean;
@@ -28,12 +28,12 @@ export interface MeResponse {
 
 export class AuthService {
   static async login(
-    identifier: string,
+    username: string,
     password: string
   ): Promise<LoginResponse> {
     return apiClient<LoginResponse>("/api/auth/login", {
       method: "POST",
-      body: JSON.stringify({ identifier, email: identifier, password }),
+      body: JSON.stringify({ username, password }),
     });
   }
 

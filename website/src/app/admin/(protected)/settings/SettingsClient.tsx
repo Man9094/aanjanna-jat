@@ -36,7 +36,6 @@ export default function SettingsClient({
 }: SettingsClientProps) {
   const router = useRouter();
 
-  // Change Password state
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -46,7 +45,6 @@ export default function SettingsClient({
   const [passError, setPassError] = useState<string | null>(null);
   const [passSuccess, setPassSuccess] = useState<string | null>(null);
 
-  // New Admin creation (SUPER_ADMIN only)
   const [showCreateAdminModal, setShowCreateAdminModal] = useState(false);
   const [newAdminUsername, setNewAdminUsername] = useState("");
   const [newAdminEmail, setNewAdminEmail] = useState("");
@@ -88,8 +86,10 @@ export default function SettingsClient({
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-    } catch (err: any) {
-      setPassError(err?.message || "Failed to update password.");
+    } catch (err: unknown) {
+      setPassError(
+        err instanceof Error ? err.message : "Failed to update password."
+      );
     } finally {
       setPassLoading(false);
     }
@@ -97,29 +97,34 @@ export default function SettingsClient({
 
   const handleCreateAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAdminEmail || !newAdminName || !newAdminPassword || adminLoading) return;
+    if (!newAdminUsername || !newAdminName || !newAdminPassword || adminLoading) return;
 
     setAdminLoading(true);
     setAdminError(null);
 
     try {
+      const normalizedUsername = newAdminUsername.trim().toLowerCase();
       await AdminAuthService.createAdminUser({
-        username: newAdminUsername.trim().toLowerCase() || undefined,
-        email: newAdminEmail.trim().toLowerCase(),
+        username: normalizedUsername,
+        email:
+          newAdminEmail.trim().toLowerCase() ||
+          `${normalizedUsername}@aanjanajat.org`,
         name: newAdminName.trim(),
         password: newAdminPassword,
         role: newAdminRole,
       });
 
-      setAdminSuccess(`Created admin account for ${newAdminEmail}`);
+      setAdminSuccess(`Created admin account for @${normalizedUsername}`);
       setShowCreateAdminModal(false);
       setNewAdminUsername("");
       setNewAdminEmail("");
       setNewAdminName("");
       setNewAdminPassword("");
       router.refresh();
-    } catch (err: any) {
-      setAdminError(err?.message || "Failed to create admin user.");
+    } catch (err: unknown) {
+      setAdminError(
+        err instanceof Error ? err.message : "Failed to create admin user."
+      );
     } finally {
       setAdminLoading(false);
     }
@@ -167,7 +172,6 @@ export default function SettingsClient({
 
   return (
     <div className="space-y-8">
-      {/* Page Title */}
       <div>
         <h1 className="text-2xl font-bold text-[#1a1a1a]">Admin Settings</h1>
         <p className="mt-1 text-sm text-[#777]">
@@ -176,11 +180,9 @@ export default function SettingsClient({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Profile Card & Change Password */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Admin Profile */}
           <div className="rounded-xl border border-[#E5DDD3] bg-white p-6 shadow-sm">
-            <h2 className="text-sm font-bold text-[#1a1a1a] uppercase tracking-wider text-[11px] text-[#888]">
+            <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#888]">
               Your Profile
             </h2>
             <div className="mt-4 flex items-center gap-4">
@@ -190,8 +192,8 @@ export default function SettingsClient({
               <div className="min-w-0">
                 <h3 className="text-lg font-bold text-[#1a1a1a]">{currentAdmin.name}</h3>
                 <p className="text-sm text-[#666]">
-                  {currentAdmin.username ? `@${currentAdmin.username} • ` : ""}
-                  {currentAdmin.email}
+                  @{currentAdmin.username || "admin"}
+                  {currentAdmin.email ? ` • ${currentAdmin.email}` : ""}
                 </p>
                 <div className="mt-1.5 flex items-center gap-2">
                   <span
@@ -209,7 +211,6 @@ export default function SettingsClient({
             </div>
           </div>
 
-          {/* Change Password */}
           <div className="rounded-xl border border-[#E5DDD3] bg-white p-6 shadow-sm">
             <div className="flex items-center gap-2.5 mb-1">
               <KeyRound size={18} className="text-[#8B1E1E]" />
@@ -318,9 +319,7 @@ export default function SettingsClient({
           </div>
         </div>
 
-        {/* Right Column: Security Policy & Super Admin Controls */}
         <div className="space-y-6">
-          {/* Security Standards */}
           <div className="rounded-xl border border-[#E5DDD3] bg-white p-5 shadow-sm">
             <div className="flex items-center gap-2 mb-3">
               <Shield size={18} className="text-[#8B1E1E]" />
@@ -346,7 +345,6 @@ export default function SettingsClient({
             </ul>
           </div>
 
-          {/* Super Admin User Management */}
           {isSuperAdmin && (
             <div className="rounded-xl border border-[#E5DDD3] bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between mb-3">
@@ -391,8 +389,8 @@ export default function SettingsClient({
                             )}
                           </p>
                           <p className="text-[11px] text-[#888] truncate">
-                            {adm.username ? `@${adm.username} • ` : ""}
-                            {adm.email}
+                            @{adm.username || "admin"}
+                            {adm.email ? ` • ${adm.email}` : ""}
                           </p>
                         </div>
                         <span
@@ -410,10 +408,7 @@ export default function SettingsClient({
                             value={adm.role}
                             disabled={updatingAdminId === adm.id}
                             onChange={(e) =>
-                              handleChangeAdminRole(
-                                adm,
-                                e.target.value as AdminRole
-                              )
+                              handleChangeAdminRole(adm, e.target.value as AdminRole)
                             }
                             aria-label={`Change role for ${adm.name}`}
                             className="rounded border border-[#E5DDD3] bg-[#FAF9F7] px-2 py-1 text-[11px] font-medium text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
@@ -451,7 +446,6 @@ export default function SettingsClient({
         </div>
       </div>
 
-      {/* MODAL: Create New Admin Account (SUPER_ADMIN) */}
       {showCreateAdminModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl border border-[#E5DDD3]">
@@ -470,6 +464,24 @@ export default function SettingsClient({
             <form onSubmit={handleCreateAdmin} className="mt-4 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#555] uppercase">
+                  Admin Username
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newAdminUsername}
+                  onChange={(e) =>
+                    setNewAdminUsername(
+                      e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, "")
+                    )
+                  }
+                  placeholder="e.g. ramesh_admin"
+                  className="mt-1 w-full rounded-lg border border-[#E5DDD3] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#555] uppercase">
                   Full Name
                 </label>
                 <input
@@ -484,28 +496,10 @@ export default function SettingsClient({
 
               <div>
                 <label className="block text-xs font-semibold text-[#555] uppercase">
-                  Username (Optional, for quick login)
-                </label>
-                <input
-                  type="text"
-                  value={newAdminUsername}
-                  onChange={(e) =>
-                    setNewAdminUsername(
-                      e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, "")
-                    )
-                  }
-                  placeholder="e.g. ramesh_admin"
-                  className="mt-1 w-full rounded-lg border border-[#E5DDD3] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1a1a1a] focus:border-[#8B1E1E] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#555] uppercase">
-                  Email Address
+                  Email Address (Optional)
                 </label>
                 <input
                   type="email"
-                  required
                   value={newAdminEmail}
                   onChange={(e) => setNewAdminEmail(e.target.value)}
                   placeholder="e.g. ramesh@aanjanajat.org"
@@ -524,7 +518,7 @@ export default function SettingsClient({
                 >
                   <option value="VIEWER">VIEWER (Read-only data access)</option>
                   <option value="EDITOR">EDITOR (Manage events & announcements)</option>
-                  <option value="ADMIN">ADMIN (Approve members, gotras, directory)</option>
+                  <option value="ADMIN">ADMIN (Approve members & directory)</option>
                   <option value="SUPER_ADMIN">SUPER_ADMIN (Full system control)</option>
                 </select>
               </div>
@@ -550,7 +544,11 @@ export default function SettingsClient({
                   disabled={adminLoading}
                   className="flex-1 rounded-lg bg-[#8B1E1E] py-2.5 text-sm font-semibold text-white hover:bg-[#6B1515] transition-colors disabled:opacity-50"
                 >
-                  {adminLoading ? <Loader2 size={16} className="animate-spin mx-auto" /> : "Create Account"}
+                  {adminLoading ? (
+                    <Loader2 size={16} className="animate-spin mx-auto" />
+                  ) : (
+                    "Create Account"
+                  )}
                 </button>
                 <button
                   type="button"

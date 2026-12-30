@@ -18,13 +18,6 @@ export class AdminService {
         totalGotras,
         totalVillages,
         totalEvents,
-        unreadContacts,
-        bloodDonorStatusCounts,
-        pendingScholarshipApplications,
-        totalGalleryImages,
-        totalLeaders,
-        totalExecutiveMembers,
-        totalSubscriptions,
         recentAuditLogs,
       ] = await Promise.all([
         prisma.member.groupBy({
@@ -45,7 +38,7 @@ export class AdminService {
             createdAt: true,
           },
         }),
-        prisma.announcement.count(),
+        prisma.announcement.count({ where: { isPublished: true } }),
         prisma.upiSubmission.groupBy({
           by: ["status"],
           _count: { _all: true },
@@ -55,16 +48,6 @@ export class AdminService {
         prisma.gotra.count(),
         prisma.directoryLocation.count({ where: { isActive: true } }),
         prisma.event.count(),
-        prisma.contactMessage.count({ where: { status: "UNREAD" } }),
-        prisma.bloodDonor.groupBy({
-          by: ["status"],
-          _count: { _all: true },
-        }),
-        prisma.scholarshipApplication.count({ where: { status: "PENDING" } }),
-        prisma.galleryImage.count(),
-        prisma.leader.count({ where: { isActive: true } }),
-        prisma.executiveMember.count({ where: { isActive: true } }),
-        prisma.subscription.count({ where: { isActive: true } }),
         prisma.auditLog.findMany({
           orderBy: { createdAt: "desc" },
           take: 6,
@@ -93,12 +76,6 @@ export class AdminService {
         0
       );
 
-      const donorCounts = new Map(
-        bloodDonorStatusCounts.map((row) => [row.status, row._count._all])
-      );
-      const totalBloodDonors = donorCounts.get("APPROVED") ?? 0;
-      const pendingBloodDonors = donorCounts.get("PENDING") ?? 0;
-
       return {
         totalMembers,
         pendingMembers,
@@ -113,14 +90,6 @@ export class AdminService {
         totalGotras,
         totalVillages,
         totalEvents,
-        unreadContacts,
-        totalBloodDonors,
-        pendingBloodDonors,
-        pendingScholarshipApplications,
-        totalGalleryImages,
-        totalLeaders,
-        totalExecutiveMembers,
-        totalSubscriptions,
         recentAuditLogs,
       };
     });
@@ -143,57 +112,34 @@ export class AdminService {
     );
   }
 
-  private static async resolveUniqueUsername(
-    preferredUsername: string | undefined,
-    email: string
-  ): Promise<string> {
-    const base = (
-      preferredUsername ||
-      email.split("@")[0] ||
-      "admin"
-    )
-      .toLowerCase()
-      .replace(/[^a-z0-9._-]/g, "")
-      .slice(0, 40) || "admin";
-
-    const existing = await prisma.admin.findUnique({
-      where: { username: base },
-    });
-    if (!existing) {
-      if (preferredUsername) return base;
-      return base;
-    }
-
-    if (preferredUsername) {
-      throw new AppError("An admin account with this username already exists.", 409);
-    }
-
-    return `${base}_${Math.floor(100 + Math.random() * 900)}`;
-  }
-
   static async createAdmin(
     data: {
-      username?: string;
-      email: string;
+      username: string;
+      email?: string;
       name: string;
       password: string;
       role: string;
     },
     actorId: string
   ) {
-    const normalizedEmail = data.email.toLowerCase().trim();
-    const existing = await prisma.admin.findUnique({
-      where: { email: normalizedEmail },
+    const username = data.username.trim().toLowerCase();
+    const normalizedEmail = (
+      data.email?.trim() || `${username}@aanjanajat.org`
+    ).toLowerCase();
+
+    const existing = await prisma.admin.findFirst({
+      where: {
+        OR: [{ username }, { email: normalizedEmail }],
+      },
     });
 
     if (existing) {
-      throw new AppError("An admin account with this email already exists.", 409);
+      throw new AppError(
+        "An admin account with this username or email already exists.",
+        409
+      );
     }
 
-    const username = await this.resolveUniqueUsername(
-      data.username,
-      normalizedEmail
-    );
     const passwordHash = await bcrypt.hash(data.password, 12);
 
     const newAdmin = await prisma.admin.create({

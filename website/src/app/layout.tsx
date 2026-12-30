@@ -1,23 +1,14 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import {
-  Poppins,
   Cinzel,
   Playfair_Display,
-  Noto_Sans_Devanagari,
-  Noto_Sans_Gujarati,
   Noto_Serif_Devanagari,
   Noto_Serif_Gujarati,
 } from "next/font/google";
 import "./globals.css";
 import PublicShell from "@/components/layout/PublicShell";
-import { LanguageProvider } from "@/context/LanguageContext";
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-  variable: "--font-loaded-poppins",
-});
+import { LanguageProvider, Language } from "@/context/LanguageContext";
 
 const cinzel = Cinzel({
   subsets: ["latin"],
@@ -31,18 +22,6 @@ const playfair = Playfair_Display({
   variable: "--font-loaded-playfair",
 });
 
-const notoSansDevanagari = Noto_Sans_Devanagari({
-  subsets: ["devanagari"],
-  display: "swap",
-  variable: "--font-loaded-noto-sans-dev",
-});
-
-const notoSansGujarati = Noto_Sans_Gujarati({
-  subsets: ["gujarati"],
-  display: "swap",
-  variable: "--font-loaded-noto-sans-guj",
-});
-
 const notoSerifDevanagari = Noto_Serif_Devanagari({
   subsets: ["devanagari"],
   display: "swap",
@@ -54,6 +33,12 @@ const notoSerifGujarati = Noto_Serif_Gujarati({
   display: "swap",
   variable: "--font-loaded-noto-serif-guj",
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+};
 
 export const metadata: Metadata = {
   title: {
@@ -80,11 +65,6 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://aanjanajatmahasabha.org"),
   alternates: {
     canonical: "https://aanjanajatmahasabha.org",
-    languages: {
-      "hi-IN": "https://aanjanajatmahasabha.org",
-      "en-IN": "https://aanjanajatmahasabha.org/en",
-      "gu-IN": "https://aanjanajatmahasabha.org/gu",
-    },
   },
   openGraph: {
     type: "website",
@@ -94,12 +74,12 @@ export const metadata: Metadata = {
     siteName: "Anjana Jat Mahasabha",
     title: "Anjana Jat Mahasabha | Official Community Portal",
     description:
-      "Official community portal of Anjana Jat Mahasabha. Verified membership identity cards, regional village directory, and authentic historical records.",
+      "Official community portal of Anjana Jat Mahasabha. Digital membership identity cards, Gotra registry, community announcements, and heritage records.",
     images: [
       {
         url: "/images/brand-identity-kit.jpg",
-        width: 1200,
-        height: 1200,
+        width: 1024,
+        height: 1024,
         alt: "Anjana Jat Mahasabha Official Brand Identity Kit",
       },
     ],
@@ -107,7 +87,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Anjana Jat Mahasabha | Official Community Portal",
-    description: "Together we have strength, organization brings prosperity. Jai Aanjana Jat!",
+    description: "Together we have strength, organization brings prosperity. Jai Anjana Jat.",
     images: ["/images/brand-identity-kit.jpg"],
   },
   robots: {
@@ -122,11 +102,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const cookieStore = await cookies();
+  const rawLang = cookieStore.get("app_language")?.value;
+  const initialLang: Language =
+    rawLang && ["gu", "hi", "en"].includes(rawLang) ? (rawLang as Language) : "hi";
+
   const organizationSchema = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -137,30 +122,18 @@ export default function RootLayout({
     image: "https://aanjanajatmahasabha.org/images/brand-identity-kit.jpg",
     description:
       "आँजणा जाट महासभा समाज की एकता, सम्मान, कृषि स्वाभिमान, संस्कृति और विकास का आधिकारिक अखिल भारतीय संगठन है।",
-    slogan: "साथ हैं तो शक्ति हैं, संगठन है तो समृद्धि है. जय आँजणा जाट!",
+    slogan: "साथ हैं तो शक्ति है, संगठन है तो समृद्धि है। जय आँजणा जाट",
     foundingLocation: {
       "@type": "Place",
       name: "Rajasthan, Gujarat & Madhya Pradesh, India",
     },
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: "Anjana Bhawan, Gandhi Nagar",
-      addressLocality: "Jaipur",
-      addressRegion: "Rajasthan",
-      postalCode: "302015",
-      addressCountry: "IN",
-    },
     contactPoint: {
       "@type": "ContactPoint",
       telephone: "+91-8788594494",
-      contactType: "customer service",
+      contactType: "community support",
       availableLanguage: ["Hindi", "Gujarati", "English"],
     },
-    sameAs: [
-      "https://www.facebook.com/aanjanajatmahasabha",
-      "https://www.instagram.com/aanjanajatmahasabha",
-      "https://www.youtube.com/@aanjanajatmahasabha",
-    ],
+    sameAs: ["https://www.instagram.com/aanjanajatmahasabha"],
   };
 
   const breadcrumbListSchema = {
@@ -176,32 +149,35 @@ export default function RootLayout({
       {
         "@type": "ListItem",
         position: 2,
-        name: "Membership ID",
+        name: "Membership Card",
         item: "https://aanjanajatmahasabha.org/membership",
       },
       {
         "@type": "ListItem",
         position: 3,
-        name: "Brand Heritage",
+        name: "About Us",
         item: "https://aanjanajatmahasabha.org/about",
+      },
+      {
+        "@type": "ListItem",
+        position: 4,
+        name: "Gallery",
+        item: "https://aanjanajatmahasabha.org/gallery",
       },
     ],
   };
 
   const fontVariables = [
-    poppins.variable,
     cinzel.variable,
     playfair.variable,
-    notoSansDevanagari.variable,
-    notoSansGujarati.variable,
     notoSerifDevanagari.variable,
     notoSerifGujarati.variable,
   ].join(" ");
 
   return (
     <html
-      lang="hi"
-      className={`h-full bg-[#FFF9EC] ${fontVariables}`}
+      lang={initialLang}
+      className={`bg-[#FFF9EC] overflow-x-clip ${fontVariables}`}
       suppressHydrationWarning
     >
       <head>
@@ -222,8 +198,8 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#FFF9EC] text-[#29211D] font-poppins antialiased selection:bg-[#B52A12]/15 selection:text-[#B52A12]">
-        <LanguageProvider>
+      <body className="min-h-screen flex flex-col bg-[#FFF9EC] text-[#29211D] font-display antialiased selection:bg-[#B52A12]/15 selection:text-[#B52A12] overflow-x-clip">
+        <LanguageProvider initialLanguage={initialLang}>
           <PublicShell>{children}</PublicShell>
         </LanguageProvider>
       </body>

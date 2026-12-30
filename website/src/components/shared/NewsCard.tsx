@@ -1,8 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Link from "next/link";
 import { Calendar, ArrowRight, User } from "lucide-react";
+import Reveal from "@/components/shared/Reveal";
 import type { NewsArticle } from "@/data/news";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -27,12 +27,10 @@ export default function NewsCard({ article, index, featured = false }: NewsCardP
 
   if (featured) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.45 }}
-        className="group rounded-2xl bg-white border-2 border-[#D9A52B]/50 overflow-hidden shadow-xs hover:border-[#B52A12] transition-all"
+      <Reveal
+        y={20}
+        duration={0.45}
+        innerClassName="group rounded-2xl bg-white border-2 border-[#D9A52B]/50 overflow-hidden shadow-xs hover:border-[#B52A12] transition-all"
       >
         <div className="grid md:grid-cols-2 gap-0">
           {/* Visual banner */}
@@ -41,7 +39,7 @@ export default function NewsCard({ article, index, featured = false }: NewsCardP
               <span className="px-3 py-1 rounded-full bg-[#B52A12] text-white text-xs font-bold border border-[#D9A52B]/40">
                 {language === "hi" ? "प्रमुख समाचार" : language === "gu" ? "મુખ્ય સમાચાર" : "Featured Release"}
               </span>
-              <p className="text-2xl font-black text-[#29211D] font-devanagari">
+              <p className="text-2xl font-black text-[#29211D]">
                 {t("brandTitle")}
               </p>
             </div>
@@ -78,17 +76,17 @@ export default function NewsCard({ article, index, featured = false }: NewsCardP
             </Link>
           </div>
         </div>
-      </motion.div>
+      </Reveal>
     );
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-30px" }}
-      transition={{ duration: 0.45, delay: index * 0.08 }}
-      className="group rounded-2xl bg-white border border-[#D9A52B]/40 overflow-hidden hover:border-[#B52A12] shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+    <Reveal
+      y={20}
+      duration={0.45}
+      delay={index * 0.06}
+      className="h-full"
+      innerClassName="h-full group rounded-2xl bg-white border border-[#D9A52B]/40 overflow-hidden hover:border-[#B52A12] shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
     >
       <div className="p-6">
         <div className="flex items-center justify-between text-xs text-[#5C4E46] mb-3">
@@ -118,6 +116,6 @@ export default function NewsCard({ article, index, featured = false }: NewsCardP
           <ArrowRight size={12} />
         </Link>
       </div>
-    </motion.div>
+    </Reveal>
   );
 }
