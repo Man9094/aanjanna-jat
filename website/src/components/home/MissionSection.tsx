@@ -1,7 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import Link from "next/link";
 import {
   ArrowRight,
   Shield,
@@ -12,11 +12,10 @@ import {
   Star,
   Sprout,
 } from "lucide-react";
-import Link from "next/link";
-import Reveal from "@/components/shared/Reveal";
+import Reveal, { useBidirectionalReveal } from "@/components/shared/Reveal";
 import { useLanguage } from "@/context/LanguageContext";
 
-const emptySubscribe = () => () => {};
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export interface ObjectiveItem {
   id: number;
@@ -126,10 +125,23 @@ export const keyObjectives: ObjectiveItem[] = [
   },
 ];
 
-export default function MissionSection() {
-  const prefersReducedMotion = useReducedMotion();
-  const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
-  const shouldReduceMotion = isHydrated && Boolean(prefersReducedMotion);
+interface MissionSectionProps {
+  showHeader?: boolean;
+  showViewAllButton?: boolean;
+  layout?: "marquee" | "grid";
+}
+
+export default function MissionSection({
+  showHeader = true,
+  showViewAllButton = true,
+  layout = "marquee",
+}: MissionSectionProps = {}) {
+  const {
+    ref: cardsRevealRef,
+    isVisible: areCardsVisible,
+    shouldReduceMotion,
+    initial: cardHiddenState,
+  } = useBidirectionalReveal({ y: 18, duration: 0.48 });
   const { language, t } = useLanguage();
 
   const getObjectiveTitle = (obj: ObjectiveItem) => {
@@ -144,70 +156,99 @@ export default function MissionSection() {
     return obj.descEn;
   };
 
-  const renderCard = (obj: ObjectiveItem, keyPrefix: string, isDuplicate = false) => {
+  const renderCard = (obj: ObjectiveItem, isDuplicate = false, isStatic = false) => {
     const IconComponent = obj.icon;
     return (
       <article
-        key={`${keyPrefix}-${obj.id}`}
         tabIndex={isDuplicate ? undefined : 0}
-        className="w-[290px] sm:w-[330px] shrink-0 rounded-2xl bg-white border border-[#D9A52B]/35 p-6 shadow-xs hover:border-[#B52A12]/60 hover:shadow-[0_12px_28px_-12px_rgba(41,33,29,0.14)] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B52A12] transition-[transform,border-color,box-shadow] duration-250 flex flex-col justify-between"
+        className={`${
+          isStatic ? "w-full" : "w-[290px] sm:w-[330px] shrink-0"
+        } h-full rounded-2xl bg-white border border-[#D9A52B]/35 p-6 shadow-xs hover:border-[#B52A12]/60 hover:shadow-[0_12px_28px_-12px_rgba(41,33,29,0.14)] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B52A12] transition-[transform,border-color,box-shadow] duration-250 flex flex-col`}
       >
-        <div>
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-[#FAF2E0] border border-[#D9A52B]/45 flex items-center justify-center text-[#B52A12] shrink-0">
-              <IconComponent className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-            </div>
-            <span className="text-xs font-bold text-[#A37412] tabular-nums">
-              {String(obj.id).padStart(2, "0")} / 08
-            </span>
-          </div>
-          <h3 className="text-base font-bold text-[#29211D] leading-snug mb-2">
-            {getObjectiveTitle(obj)}
-          </h3>
-          <p className="text-xs sm:text-[13px] text-[#5C4E46] leading-relaxed">
-            {getObjectiveDesc(obj)}
-          </p>
+        <div className="w-10 h-10 rounded-xl bg-[#FAF2E0] border border-[#D9A52B]/45 flex items-center justify-center text-[#B52A12] shrink-0 mb-4">
+          <IconComponent className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
         </div>
+        <h3 className="text-base font-bold text-[#29211D] leading-snug mb-2">
+          {getObjectiveTitle(obj)}
+        </h3>
+        <p className="text-xs sm:text-[13px] text-[#5C4E46] leading-relaxed">
+          {getObjectiveDesc(obj)}
+        </p>
       </article>
     );
   };
+
+  const renderAnimatedCard = (
+    obj: ObjectiveItem,
+    keyPrefix: string,
+    index: number,
+    isDuplicate = false,
+    isStatic = false
+  ) => (
+    <motion.div
+      key={`${keyPrefix}-${obj.id}`}
+      className={isStatic ? "flex h-full" : "flex shrink-0"}
+      initial={{ opacity: 0, y: 18 }}
+      animate={
+        areCardsVisible
+          ? { opacity: 1, y: 0 }
+          : { opacity: 0, y: cardHiddenState.y }
+      }
+      transition={
+        areCardsVisible
+          ? { duration: 0.48, delay: index * 0.06, ease: EASE }
+          : { duration: 0, delay: 0 }
+      }
+    >
+      {renderCard(obj, isDuplicate, isStatic)}
+    </motion.div>
+  );
+
+  const showStaticGrid = layout === "grid" || shouldReduceMotion;
 
   return (
     <section
       id="key-resolutions"
       className="marquee-group py-20 bg-[#FAF2E0] text-[#29211D] border-t border-[#D9A52B]/25 overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <Reveal
-          y={16}
-          duration={0.55}
-          innerClassName="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10"
-        >
-          <div className="max-w-2xl">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#B52A12] leading-tight font-display">
-              {t("missionTitle")}
-            </h2>
-            <div className="w-16 h-[3px] bg-gradient-to-r from-[#B52A12] to-[#D9A52B] rounded-full my-3" />
-            <p className="text-sm sm:text-base text-[#5C4E46] leading-relaxed">
-              {t("missionSubtitle")}
-            </p>
-          </div>
-        </Reveal>
-      </div>
-
-      {/* Continuous Seamless Horizontal Marquee (All 8 Key Resolutions) */}
-      {shouldReduceMotion ? (
+      {showHeader && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <Reveal
+            y={16}
+            duration={0.55}
+            innerClassName="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10"
+          >
+            <div className="max-w-2xl">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#B52A12] leading-tight font-display">
+                {t("missionTitle")}
+              </h2>
+              <div className="w-16 h-[3px] bg-gradient-to-r from-[#B52A12] to-[#D9A52B] rounded-full my-3" />
+              <p className="text-sm sm:text-base text-[#5C4E46] leading-relaxed">
+                {t("missionSubtitle")}
+              </p>
+            </div>
+          </Reveal>
+        </div>
+      )}
+
+      {/* Continuous Seamless Horizontal Marquee (All 8 Key Objectives) */}
+      {showStaticGrid ? (
+        <div ref={cardsRevealRef} className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {keyObjectives.map((obj) => (
-              <div key={obj.id} className="flex">
-                {renderCard(obj, "static")}
-              </div>
-            ))}
+            {keyObjectives.map((obj, idx) =>
+              shouldReduceMotion ? (
+                <div key={obj.id} className="flex h-full">
+                  {renderCard(obj, false, true)}
+                </div>
+              ) : (
+                renderAnimatedCard(obj, "grid", idx, false, true)
+              )
+            )}
           </div>
         </div>
       ) : (
         <div
+          ref={cardsRevealRef}
           className="relative w-full overflow-hidden py-2"
           aria-label={t("missionTitle")}
         >
@@ -220,24 +261,30 @@ export default function MissionSection() {
             style={{ "--marquee-duration": "46s" } as React.CSSProperties}
           >
             <div className="flex gap-5 pr-5">
-              {keyObjectives.map((obj) => renderCard(obj, "a", false))}
+              {keyObjectives.map((obj, idx) => renderAnimatedCard(obj, "a", idx, false))}
             </div>
             <div className="flex gap-5 pr-5" aria-hidden="true">
-              {keyObjectives.map((obj) => renderCard(obj, "b", true))}
+              {keyObjectives.map((obj, idx) => renderAnimatedCard(obj, "b", idx, true))}
             </div>
           </div>
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center mt-10">
-        <Link
-          href="/mission"
-          className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-[#B52A12] text-white font-semibold text-sm border border-[#D9A52B]/80 shadow-xs hover:bg-[#8F1F0B] hover:shadow-md transition-[background-color,box-shadow] duration-200 group"
-        >
-          <span>{t("btnAllObjectives")}</span>
-          <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-        </Link>
-      </div>
+      {/* Single Centered Action Button Directly Underneath the Scrolling Cards */}
+      {showViewAllButton && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-10 flex justify-center">
+          <Link
+            href="/mission"
+            className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#B52A12] text-white font-semibold text-xs sm:text-sm border border-[#D9A52B]/80 shadow-xs hover:bg-[#8F1F0B] hover:shadow-md active:scale-[0.98] transition-[background-color,box-shadow,transform] duration-200 group"
+          >
+            <span>{t("btnOurObjectives")}</span>
+            <ArrowRight
+              className="w-4 h-4 text-[#E5B84B] transition-transform duration-200 group-hover:translate-x-0.5 shrink-0"
+              aria-hidden="true"
+            />
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

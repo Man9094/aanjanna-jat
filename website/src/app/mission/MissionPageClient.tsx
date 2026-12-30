@@ -1,9 +1,7 @@
 "use client";
 
 import PageHero from "@/components/shared/PageHero";
-import SectionHeading from "@/components/shared/SectionHeading";
-import Reveal from "@/components/shared/Reveal";
-import { keyObjectives, type ObjectiveItem } from "@/components/home/MissionSection";
+import MissionSection from "@/components/home/MissionSection";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { WhatsApp, Instagram } from "@/components/shared/BrandIcons";
@@ -11,18 +9,6 @@ import { useLanguage } from "@/context/LanguageContext";
 
 export default function MissionPageClient() {
   const { language, t } = useLanguage();
-
-  const getObjectiveTitle = (obj: ObjectiveItem) => {
-    if (language === "hi") return obj.titleHi;
-    if (language === "gu") return obj.titleGu;
-    return obj.titleEn;
-  };
-
-  const getObjectiveDesc = (obj: ObjectiveItem) => {
-    if (language === "hi") return obj.descHi;
-    if (language === "gu") return obj.descGu;
-    return obj.descEn;
-  };
 
   return (
     <>
@@ -32,43 +18,8 @@ export default function MissionPageClient() {
         breadcrumbs={[{ label: t("navAbout"), href: "/mission" }]}
       />
 
-      {/* Main Objectives List Section */}
-      <section className="py-16 md:py-24 bg-[#FFF9EC]">
-        <div className="max-w-7xl mx-auto px-6">
-          <SectionHeading
-            title={t("missionTitle")}
-            subtitle={t("missionSubtitle")}
-          />
-
-          <div className="grid md:grid-cols-2 gap-6 max-w-6xl mx-auto">
-            {keyObjectives.map((obj, index) => {
-              const Icon = obj.icon;
-              return (
-                <Reveal
-                  key={obj.id}
-                  y={20}
-                  duration={0.5}
-                  delay={index * 0.06}
-                  className="h-full"
-                  innerClassName="h-full rounded-2xl bg-white border border-[#D9A52B]/40 p-6 hover:border-[#B52A12] hover:shadow-md transition-all flex items-start gap-5"
-                >
-                  <div className="w-12 h-12 shrink-0 rounded-2xl bg-[#FAF2E0] border border-[#D9A52B]/60 text-[#B52A12] flex items-center justify-center font-bold text-lg shadow-xs">
-                    <Icon className="w-5 h-5 text-[#B52A12]" />
-                  </div>
-                  <div className="space-y-2">
-                    <h3 className="text-base sm:text-lg font-bold text-[#29211D]">
-                      {getObjectiveTitle(obj)}
-                    </h3>
-                    <p className="text-sm text-[#5C4E46] leading-relaxed">
-                      {getObjectiveDesc(obj)}
-                    </p>
-                  </div>
-                </Reveal>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {/* Full 8 Key Objectives Grid View */}
+      <MissionSection showHeader={false} showViewAllButton={false} layout="grid" />
 
       {/* Organizational Contact / Support Banner */}
       <section className="py-14 bg-[#B52A12] text-white border-t border-[#D9A52B]">

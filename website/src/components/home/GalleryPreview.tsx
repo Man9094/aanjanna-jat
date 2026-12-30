@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, Images, ZoomIn, X } from "lucide-react";
+import { ArrowRight, ZoomIn, X } from "lucide-react";
 import SectionHeading from "@/components/shared/SectionHeading";
 import Reveal from "@/components/shared/Reveal";
 import { galleryImages, type GalleryImage } from "@/data/gallery";
@@ -14,6 +14,11 @@ export default function GalleryPreview() {
   const { language, t } = useLanguage();
   const [activeImage, setActiveImage] = useState<GalleryImage | null>(null);
 
+  // Exclude the Brand/Community Kit image from the landing page (it remains in /gallery)
+  const landingGalleryImages = galleryImages.filter(
+    (img) => !img.src.includes("brand-identity-kit")
+  );
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setActiveImage(null);
@@ -21,6 +26,10 @@ export default function GalleryPreview() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  if (landingGalleryImages.length === 0) {
+    return null;
+  }
 
   const getTitle = (img: GalleryImage) =>
     language === "hi" ? img.titleHi : language === "gu" ? img.titleGu : img.title;
@@ -30,24 +39,14 @@ export default function GalleryPreview() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <SectionHeading title={t("galleryHeading")} subtitle={t("gallerySub")} />
 
-        {galleryImages.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#D9A52B]/50 bg-white px-6 py-14 text-center max-w-2xl mx-auto shadow-xs">
-            <div className="w-12 h-12 rounded-xl bg-[#FAF2E0] border border-[#D9A52B]/40 flex items-center justify-center mx-auto mb-4 text-[#B52A12]">
-              <Images size={24} />
-            </div>
-            <p className="text-sm text-[#5C4E46] leading-relaxed">
-              {t("galleryPlaceholder")}
-            </p>
-          </div>
-        ) : (
-          <div
-            className={
-              galleryImages.length === 1
-                ? "max-w-lg mx-auto"
-                : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-            }
-          >
-            {galleryImages.slice(0, 6).map((img, idx) => (
+        <div
+          className={
+            landingGalleryImages.length === 1
+              ? "max-w-lg mx-auto"
+              : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+          }
+        >
+          {landingGalleryImages.slice(0, 6).map((img, idx) => (
               <Reveal
                 key={img.id}
                 as="figure"
@@ -86,8 +85,7 @@ export default function GalleryPreview() {
                 </figcaption>
               </Reveal>
             ))}
-          </div>
-        )}
+        </div>
 
         <div className="text-center mt-10">
           <Link

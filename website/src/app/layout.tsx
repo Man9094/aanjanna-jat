@@ -177,7 +177,7 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLang}
-      className={`h-full bg-[#FFF9EC] overflow-x-hidden ${fontVariables}`}
+      className={`bg-[#FFF9EC] overflow-x-clip ${fontVariables}`}
       suppressHydrationWarning
     >
       <head>
@@ -198,7 +198,7 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#FFF9EC] text-[#29211D] font-display antialiased selection:bg-[#B52A12]/15 selection:text-[#B52A12] overflow-x-hidden">
+      <body className="min-h-screen flex flex-col bg-[#FFF9EC] text-[#29211D] font-display antialiased selection:bg-[#B52A12]/15 selection:text-[#B52A12] overflow-x-clip">
         <LanguageProvider initialLanguage={initialLang}>
           <PublicShell>{children}</PublicShell>
         </LanguageProvider>

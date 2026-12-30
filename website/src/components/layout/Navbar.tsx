@@ -15,9 +15,13 @@ const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 export default function Navbar() {
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isNavHidden, setIsNavHidden] = useState(false);
   const [mobileOpenPath, setMobileOpenPath] = useState<string | null>(null);
   const [dropdownState, setDropdownState] = useState<{ path: string; key: string } | null>(null);
   const dropdownTimeout = useRef<NodeJS.Timeout | null>(null);
+  const lastScrollYRef = useRef(0);
+  const directionalDeltaRef = useRef(0);
+  const scrollRafRef = useRef<number | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const { t } = useLanguage();
 
@@ -80,9 +84,52 @@ export default function Navbar() {
   ];
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 12);
+    const syncScrollState = () => {
+      scrollRafRef.current = null;
+      const currentY = Math.max(0, window.scrollY);
+      const step = currentY - lastScrollYRef.current;
+      lastScrollYRef.current = currentY;
+
+      setIsScrolled((prev) => {
+        const next = currentY > 12;
+        return prev === next ? prev : next;
+      });
+
+      // Always keep the navigation bar visible at the top of the page
+      if (currentY <= 12) {
+        directionalDeltaRef.current = 0;
+        setIsNavHidden((prev) => (prev ? false : prev));
+        return;
+      }
+
+      if (step === 0) return;
+
+      // Reset directional accumulator on direction change to prevent slow-scroll flicker
+      if (
+        (step > 0 && directionalDeltaRef.current < 0) ||
+        (step < 0 && directionalDeltaRef.current > 0)
+      ) {
+        directionalDeltaRef.current = 0;
+      }
+      directionalDeltaRef.current += step;
+
+      // Hide smoothly after deliberate downward movement past the header height
+      if (directionalDeltaRef.current >= 8 && currentY > 72) {
+        directionalDeltaRef.current = 0;
+        setIsNavHidden((prev) => (prev ? prev : true));
+        setDropdownState((prev) => (prev ? null : prev));
+      } else if (directionalDeltaRef.current <= -3) {
+        // Reveal promptly on even a small upward scroll
+        directionalDeltaRef.current = 0;
+        setIsNavHidden((prev) => (prev ? false : prev));
+      }
     };
+
+    const handleScroll = () => {
+      if (scrollRafRef.current !== null) return;
+      scrollRafRef.current = window.requestAnimationFrame(syncScrollState);
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setDropdownState(null);
@@ -94,7 +141,10 @@ export default function Navbar() {
     window.addEventListener("keydown", handleKeyDown);
 
     const frameId = window.requestAnimationFrame(() => {
-      handleScroll();
+      lastScrollYRef.current = Math.max(0, window.scrollY);
+      directionalDeltaRef.current = 0;
+      setIsScrolled(lastScrollYRef.current > 12);
+      setIsNavHidden(false);
       const params = new URLSearchParams(window.location.search);
       if (params.get("open_mobile") === "true" || params.get("menu") === "mobile") {
         setMobileOpenPath(pathname);
@@ -103,11 +153,29 @@ export default function Navbar() {
 
     return () => {
       window.cancelAnimationFrame(frameId);
+      if (scrollRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
+      }
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("keydown", handleKeyDown);
       if (dropdownTimeout.current) clearTimeout(dropdownTimeout.current);
     };
   }, [pathname]);
+
+  const handleNavLinkClick = (href: string) => {
+    setDropdownState(null);
+    setMobileOpenPath(null);
+    directionalDeltaRef.current = 0;
+    setIsNavHidden(false);
+    if (pathname === href && typeof window !== "undefined") {
+      window.scrollTo({
+        top: 0,
+        left: 0,
+        behavior: shouldReduceMotion ? "instant" : "smooth",
+      });
+    }
+  };
 
   const handleDropdownEnter = (key: string) => {
     if (dropdownTimeout.current) clearTimeout(dropdownTimeout.current);
@@ -135,9 +203,16 @@ export default function Navbar() {
 
   return (
     <header
+      onFocusCapture={() => {
+        directionalDeltaRef.current = 0;
+        setIsNavHidden(false);
+      }}
       className={cn(
-        "sticky top-0 z-50 transition-[background-color,box-shadow,border-color,padding] duration-300",
-        isScrolled ? "liquid-glass-nav-scrolled py-2" : "liquid-glass-nav py-3"
+        "fixed top-0 inset-x-0 z-50 transform-gpu transition-[transform,opacity,background-color,box-shadow,border-color,padding] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+        isScrolled ? "liquid-glass-nav-scrolled py-2" : "liquid-glass-nav py-3",
+        isNavHidden && !isMobileOpen
+          ? "-translate-y-full opacity-0 pointer-events-none"
+          : "translate-y-0 opacity-100"
       )}
     >
       <nav
@@ -148,6 +223,7 @@ export default function Navbar() {
           {/* Official Seal & Single Organization Title */}
           <Link
             href="/"
+            onClick={() => handleNavLinkClick("/")}
             className="flex items-center gap-2 xl:gap-3 group shrink-0 min-w-0"
             aria-label={t("brandTitle")}
           >
@@ -179,6 +255,7 @@ export default function Navbar() {
                 >
                   <Link
                     href={link.href}
+                    onClick={() => handleNavLinkClick(link.href)}
                     aria-current={active ? "page" : undefined}
                     aria-expanded={link.children ? activeDropdown === link.key : undefined}
                     className={cn(
@@ -226,7 +303,7 @@ export default function Navbar() {
                                     ? "bg-[#B52A12]/10 text-[#B52A12] font-bold"
                                     : "text-[#1B1411] hover:bg-white/80 hover:text-[#B52A12]"
                                 )}
-                                onClick={() => setActiveDropdown(null)}
+                                onClick={() => handleNavLinkClick(child.href)}
                               >
                                 {child.label}
                               </Link>
@@ -250,6 +327,7 @@ export default function Navbar() {
             />
             <Link
               href="/membership"
+              onClick={() => handleNavLinkClick("/membership")}
               aria-current={pathname === "/membership" ? "page" : undefined}
               className={cn(
                 "hidden sm:inline-flex items-center gap-1.5 px-2.5 xl:px-4 py-1.5 xl:py-2 rounded-full text-[11px] xl:text-[13px] font-semibold whitespace-nowrap shrink-0 transition-[background-color,box-shadow,transform] duration-200 cursor-pointer",
@@ -284,7 +362,7 @@ export default function Navbar() {
             animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, height: "auto" }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
             transition={{ duration: 0.24, ease: EASE }}
-            className="lg:hidden border-t border-[#D9A52B]/25 bg-[#FFF9EC]/96 backdrop-blur-2xl overflow-hidden shadow-lg"
+            className="lg:hidden border-t border-[#D9A52B]/25 bg-[#FFF9EC]/82 backdrop-blur-xl overflow-hidden shadow-lg"
           >
             <div className="px-4 py-4 space-y-1 max-h-[78vh] overflow-y-auto">
               {navLinks.map((link) => {
@@ -334,7 +412,7 @@ export default function Navbar() {
                                       ? "bg-white text-[#B52A12] font-bold"
                                       : "text-[#1B1411] hover:text-[#B52A12] hover:bg-white/75"
                                   )}
-                                  onClick={() => setIsMobileOpen(false)}
+                                  onClick={() => handleNavLinkClick(child.href)}
                                 >
                                   {child.label}
                                 </Link>
@@ -352,7 +430,7 @@ export default function Navbar() {
                             ? "bg-[#B52A12]/10 text-[#B52A12]"
                             : "text-[#1B1411] hover:bg-white/75 hover:text-[#B52A12]"
                         )}
-                        onClick={() => setIsMobileOpen(false)}
+                        onClick={() => handleNavLinkClick(link.href)}
                       >
                         {link.label}
                       </Link>
@@ -371,7 +449,7 @@ export default function Navbar() {
                 <Link
                   href="/membership"
                   className="flex items-center justify-center gap-2 w-full px-5 py-3 rounded-full bg-[#B52A12] text-white text-sm font-semibold border border-[#D9A52B]/80 shadow-xs hover:bg-[#8F1F0B] transition-colors whitespace-nowrap"
-                  onClick={() => setIsMobileOpen(false)}
+                  onClick={() => handleNavLinkClick("/membership")}
                 >
                   <CreditCard size={16} className="text-[#E5B84B]" />
                   <span>{t("navMembership")}</span>

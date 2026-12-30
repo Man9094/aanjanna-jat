@@ -94,9 +94,9 @@ export const translations = {
     en: "Village & Gotra Directory",
   },
   btnOurObjectives: {
-    gu: "આપણા ૮ મુખ્ય ઉદ્દેશો",
-    hi: "हमारे ८ प्रमुख उद्देश्य",
-    en: "Our 8 Objectives",
+    gu: "તમામ ઉદ્દેશો જુઓ",
+    hi: "सभी उद्देश्य देखें",
+    en: "View All Objectives",
   },
 
   // Hero Stats

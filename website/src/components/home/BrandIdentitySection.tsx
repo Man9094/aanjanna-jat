@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { Wheat, Shield, Users, Flame, Award, ArrowRight } from "lucide-react";
+import { Wheat, Shield, Users, Flame, Award } from "lucide-react";
 import Reveal from "@/components/shared/Reveal";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -111,16 +110,6 @@ export default function BrandIdentitySection() {
                 Together We Have Strength, Organization Brings Prosperity
               </p>
             )}
-
-            <div className="pt-2 flex justify-center">
-              <Link
-                href="/mission"
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white text-[#B52A12] font-semibold text-xs sm:text-sm border border-[#D9A52B]/60 hover:bg-[#FAF2E0] transition-colors group"
-              >
-                <span>{t("btnOurObjectives")}</span>
-                <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </div>
           </div>
         </Reveal>
       </div>

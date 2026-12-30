@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import { CreditCard, Compass, BookOpen } from "lucide-react";
+import { CreditCard, Compass } from "lucide-react";
 import { anjanaChaudharyGotras } from "@/data/gotras";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -63,7 +63,7 @@ export default function HeroSection() {
   ];
 
   return (
-    <section className="relative w-full overflow-hidden bg-[#FFF9EC] text-[#29211D] py-16 sm:py-20 md:py-24 border-b border-[#D9A52B]/25 min-h-[560px] flex items-center justify-center">
+    <section className="relative w-full overflow-hidden bg-[#FFF9EC] text-[#29211D] -mt-[80px] pt-[124px] sm:pt-[140px] md:pt-[156px] pb-16 sm:pb-20 md:pb-24 border-b border-[#D9A52B]/25 min-h-[620px] flex items-center justify-center">
       {/* LAYER A: AMBIENT GOTRA MARQUEE BACKGROUND */}
       <div
         className="pointer-events-none absolute inset-0 overflow-hidden z-0 select-none"
@@ -117,7 +117,7 @@ export default function HeroSection() {
       </div>
 
       {/* Top and Bottom soft fade masks */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#FFF9EC] via-[#FFF9EC]/80 to-transparent z-1" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#FFF9EC]/75 via-[#FFF9EC]/35 to-transparent z-1" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#FFF9EC] via-[#FFF9EC]/80 to-transparent z-1" />
 
       {/* LAYER B: HERO EDITORIAL CONTENT */}
@@ -190,14 +190,6 @@ export default function HeroSection() {
             >
               <Compass className="w-4 h-4 text-[#B52A12] shrink-0" />
               <span>{t("btnVillageDirectory")}</span>
-            </Link>
-
-            <Link
-              href="/mission"
-              className="inline-flex items-center gap-2 bg-transparent text-[#29211D] px-5 sm:px-6 py-3 rounded-full font-semibold border border-[#29211D]/20 hover:border-[#B52A12] hover:text-[#B52A12] transition-colors duration-200 text-xs sm:text-sm cursor-pointer"
-            >
-              <BookOpen className="w-4 h-4 text-[#B52A12] shrink-0" />
-              <span>{t("btnOurObjectives")}</span>
             </Link>
           </motion.div>
         </motion.div>
